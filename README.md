@@ -1,5 +1,7 @@
 # Comparador JSON
 
+**Navegação** · [Comparar documentos](#comparar-documentos) · [Ignorar caminhos específicos](#ignorar-caminhos-específicos) · [Implementação](#implementação) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Comparador local de documentos JSON em **PHP 8.3**, com inspeção de mudanças por campo, suporte a JSON Pointer e relatórios em JSON, texto e CSV. Não utiliza bibliotecas externas nem serviços de nuvem.
 
 ## Comparar documentos
@@ -22,7 +24,7 @@ php cli/inspect.php examples/antes.json examples/depois.json --fail-on-diff
 php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/metadata/updatedAt
 ```
 
-O último exemplo retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
+Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
 
 
 ## Ignorar caminhos específicos
@@ -82,3 +84,9 @@ Consulte o [guia de validação e manutenção](docs/GUIA_DE_VALIDACAO.md) para 
 ## Saída de relatórios e entradas não confiáveis
 
 Caminhos JSON Pointer podem conter caracteres de controle fornecidos pelos documentos. O relatório de texto os representa como sequências `\\xNN` para evitar simulação de linhas ou códigos ANSI no terminal. O CSV neutraliza fórmulas precedidas por espaços ou controles.
+
+## Código e roteiro de estudo
+
+Por que uma inserção no começo de um array pode dar várias mudanças no modo por índice? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
