@@ -6,11 +6,11 @@ if (!mkdir($directory, 0700, true)) {
     throw new RuntimeException('Pasta temporária indisponível');
 }
 
-function runCli(array $arguments): array
+function runCli(array $arguments, string $script = "/cli/inspect.php"): array
 {
     global $directory;
     $command = array_merge(
-        [PHP_BINARY, dirname(__DIR__) . '/cli/inspect.php'],
+        [PHP_BINARY, dirname(__DIR__) . $script],
         $arguments
     );
     $pipes = [];
@@ -96,7 +96,23 @@ try {
 
     [$status] = runCli(['--help']);
     cliAssert($status === 0, 'help should pass');
-    echo "JsonInspector CLI: 16 scenarios passed.\n";
+    $limit = $directory . '/limite.json';
+    $payload = '{"a":1}';
+    file_put_contents($limit, $payload . str_repeat(' ', 2_000_000 - strlen($payload)));
+    [$status, $output] = runCli([$limit, $limit], '/main.php');
+    cliAssert($status === 0 && trim($output) === '[]', 'legacy accepts a file at the byte limit');
+
+    file_put_contents($limit, ' ', FILE_APPEND);
+    [$status, $output, $error] = runCli([$limit, $limit], '/main.php');
+    cliAssert($status === 2 && $output === '' && str_contains($error, '2 MB'),
+        'legacy rejects a file above the byte limit');
+
+    $nested = $directory . '/profundo.json';
+    file_put_contents($nested, "\xEF\xBB\xBF" . str_repeat('[', 80) . '1' . str_repeat(']', 80));
+    [$status, $output] = runCli([$nested, $nested], '/main.php');
+    cliAssert($status === 0 && trim($output) === '[]', 'legacy preserves BOM and its original depth');
+
+    echo "JsonInspector CLI: 19 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);

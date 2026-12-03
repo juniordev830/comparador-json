@@ -20,10 +20,16 @@ final class JsonInspector
      */
     public static function read(string $filename): mixed
     {
+        return self::decode(self::readBounded($filename));
+    }
+
+    /** Read a regular local file with a cap independent of filesystem metadata. */
+    public static function readBounded(string $filename): string
+    {
+        clearstatcache(true, $filename);
         if (!is_file($filename) || !is_readable($filename)) {
             throw new RuntimeException('Arquivo JSON não encontrado ou inacessível.');
         }
-        clearstatcache(true, $filename);
         $size = filesize($filename);
         if ($size === false || $size > self::MAX_BYTES) {
             throw new RuntimeException('Documento excede 2 MB.');
@@ -33,7 +39,10 @@ final class JsonInspector
         if ($data === false) {
             throw new RuntimeException('Falha ao ler arquivo.');
         }
-        return self::decode($data);
+        if (strlen($data) > self::MAX_BYTES) {
+            throw new RuntimeException('Documento excede 2 MB.');
+        }
+        return $data;
     }
 
     public static function decode(string $data): mixed

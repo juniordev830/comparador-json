@@ -1,5 +1,10 @@
 <?php
 declare(strict_types=1);
+
+require_once __DIR__ . '/src/JsonInspector.php';
+
+use GX\JsonTools\JsonInspector;
+
 function pointer(string $part): string { return str_replace(['~','/'],['~0','~1'],$part); }
 function diff(mixed $a, mixed $b, string $path=''): array {
     $out=[];
@@ -21,8 +26,8 @@ function diff(mixed $a, mixed $b, string $path=''): array {
     return $out;
 }
 function readJson(string $path): mixed {
-    if (!is_file($path) || filesize($path)>2_000_000) throw new RuntimeException('Arquivo ausente ou maior que 2 MB');
-    $text=file_get_contents($path); if ($text===false) throw new RuntimeException('Falha de leitura');
+    // Keep the legacy JSON depth and diff behavior; share only the bounded read.
+    $text = JsonInspector::readBounded($path);
     if (str_starts_with($text, "\xEF\xBB\xBF")) {
         $text = substr($text, 3);
     }
