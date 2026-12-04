@@ -43,6 +43,7 @@ Use `--ignore-path=/caminho` uma ou mais vezes para retirar determinadas altera�
 - Relatório em texto para revisão humana e CSV com proteção contra fórmulas de planilha.
 - Limites de segurança: 2 MB por arquivo, profundidade de 64 níveis e até 10.000 diferenças.
 - Os documentos são apenas lidos; nenhuma alteração é aplicada a eles.
+- As duas CLIs rejeitam números que o PHP converteria em infinito, antes de gerar qualquer relatório. Inteiros acima da faixa nativa continuam lidos como texto para preservar os dígitos.
 
 **Importante:** o relatório é um diagnóstico e **não** deve ser tratado como um JSON Patch RFC 6902 pronto para aplicar. O modo `index` não implementa identificação inteligente de elementos de lista e pode considerar uma inserção no começo da lista como várias substituições.
 

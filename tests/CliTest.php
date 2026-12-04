@@ -112,7 +112,18 @@ try {
     [$status, $output] = runCli([$nested, $nested], '/main.php');
     cliAssert($status === 0 && trim($output) === '[]', 'legacy preserves BOM and its original depth');
 
-    echo "JsonInspector CLI: 19 scenarios passed.\n";
+    $outOfRange = $directory . '/fora-do-intervalo.json';
+    file_put_contents($outOfRange, '{"measurements":[1e400]}');
+    foreach ([[], ['--summary'], ['--format=text'], ['--format=csv']] as $flags) {
+        [$status, $output, $error] = runCli([$outOfRange, $outOfRange, ...$flags]);
+        cliAssert($status === 2 && $output === '' && str_contains($error, 'intervalo finito'),
+            'invalid finite range is reported before any mode can emit a report');
+    }
+    [$status, $output, $error] = runCli([$outOfRange, $outOfRange], '/main.php');
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'intervalo finito'),
+        'legacy command uses the same numeric validation');
+
+    echo "JsonInspector CLI: 24 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
