@@ -25,14 +25,6 @@ function diff(mixed $a, mixed $b, string $path=''): array {
     }
     return $out;
 }
-function readJson(string $path): mixed {
-    // Keep the legacy JSON depth and diff behavior; share only the bounded read.
-    $text = JsonInspector::readBounded($path);
-    if (str_starts_with($text, "\xEF\xBB\xBF")) {
-        $text = substr($text, 3);
-    }
-    return json_decode($text,false,128,JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
-}
 function expect(bool $ok): void { if (!$ok) throw new RuntimeException('Teste falhou'); }
 try {
     if (($argv[1]??'')==='--self-test') {
@@ -43,5 +35,5 @@ try {
         echo "4 cenários OK\n"; exit(0);
     }
     if (count($argv)!==3) throw new InvalidArgumentException('Uso: php main.php antes.json depois.json');
-    echo json_encode(diff(readJson($argv[1]),readJson($argv[2])),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
+    echo json_encode(diff(JsonInspector::readLegacy($argv[1]),JsonInspector::readLegacy($argv[2])),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable $e) { fwrite(STDERR,"Erro: {$e->getMessage()}\n"); exit(2); }

@@ -41,6 +41,12 @@ check(JsonInspector::compare(json('null'), json('false'))[0]['old'] === null, 'n
 check(JsonInspector::compare(json('[]'), json('{}')) !== [], 'empty object versus list');
 check(JsonInspector::compare(json('[1,2]'), json('[2,1]'))[0]['op'] === 'replace', 'arrays atomic');
 
+// PHP can decode a valid JSON exponent into infinity; it cannot emit that value as JSON.
+throws(fn () => json('1e400'), 'positive number out of range');
+throws(fn () => json('{"nested":[{"value":-1e400}]}'), 'nested negative number out of range');
+check(json('1e308') === 1e308, 'large finite number remains supported');
+check(json('["1e400", 1e-300]') === ['1e400', 1e-300], 'strings and finite small numbers remain supported');
+
 // JSON objects are unordered, even when nested within atomic arrays.
 $reordered = json('[{"profile":{"name":"Ana","role":"Dev"},"active":true}]');
 $sameReordered = json('[{"active":true,"profile":{"role":"Dev","name":"Ana"}}]');

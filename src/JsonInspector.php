@@ -47,6 +47,17 @@ final class JsonInspector
 
     public static function decode(string $data): mixed
     {
+        return self::decodeWithDepth($data, self::MAX_DEPTH);
+    }
+
+    /** Preserve the original command's document depth without duplicating parsing. */
+    public static function readLegacy(string $filename): mixed
+    {
+        return self::decodeWithDepth(self::readBounded($filename), 128);
+    }
+
+    private static function decodeWithDepth(string $data, int $depth): mixed
+    {
         if (strlen($data) > self::MAX_BYTES) {
             throw new InvalidArgumentException('Documento excede 2 MB.');
         }
@@ -54,16 +65,30 @@ final class JsonInspector
             if (str_starts_with($data, "\xEF\xBB\xBF")) {
                 $data = substr($data, 3);
             }
-            return json_decode(
+            $document = json_decode(
                 $data,
                 false,
-                self::MAX_DEPTH,
+                $depth,
                 JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING
             );
         } catch (JsonException $error) {
             throw new InvalidArgumentException(
                 'JSON inválido: ' . $error->getMessage(), 0, $error
             );
+        }
+        self::assertFiniteNumbers($document);
+        return $document;
+    }
+
+    private static function assertFiniteNumbers(mixed $value): void
+    {
+        if (is_float($value) && !is_finite($value)) {
+            throw new InvalidArgumentException('Número JSON fora do intervalo finito do PHP.');
+        }
+        if (is_array($value) || $value instanceof stdClass) {
+            foreach ($value as $child) {
+                self::assertFiniteNumbers($child);
+            }
         }
     }
 
