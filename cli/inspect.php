@@ -19,7 +19,8 @@ function usage(): string
         '  --format=csv         CSV para importar em planilhas',
         '  --path=/a/b          Mostrar apenas diferenças neste JSON Pointer',
         '  --ignore-path=/a/b   Ignorar mudanças nesta subárvore (repetível)',
-        '  --summary            Resumo das operações em JSON',
+        '  --summary            Resumo em JSON com contagens e caminhos',
+        '  --summary-counts     Resumo em JSON só com contagens',
         '  --fail-on-diff       Código de saída 1 quando houver diferenças',
         '  --help               Exibe esta ajuda',
         '',
@@ -48,6 +49,7 @@ function run(array $args): int
     $prefix = '';
     $ignoredPaths = [];
     $summary = false;
+    $summaryCounts = false;
     $failOnDiff = false;
 
     foreach (array_slice($args, 2) as $flag) {
@@ -61,6 +63,8 @@ function run(array $args): int
             $ignoredPaths[] = substr($flag, strlen('--ignore-path='));
         } elseif ($flag === '--summary') {
             $summary = true;
+        } elseif ($flag === '--summary-counts') {
+            $summaryCounts = true;
         } elseif ($flag === '--fail-on-diff') {
             $failOnDiff = true;
         } else {
@@ -71,15 +75,22 @@ function run(array $args): int
     if (!in_array($format, ['json', 'text', 'csv'], true)) {
         throw new InvalidArgumentException('Formato inválido.');
     }
+    if ($summaryCounts && ($summary || $format !== 'json')) {
+        throw new InvalidArgumentException('--summary-counts é incompatível com --summary e formatos não JSON.');
+    }
     $before = JsonInspector::read($beforePath);
     $after = JsonInspector::read($afterPath);
     $changes = JsonInspector::compare($before, $after, $arrayMode);
     $changes = JsonInspector::filter($changes, $prefix);
     $changes = JsonInspector::exclude($changes, $ignoredPaths);
 
-    if ($summary) {
+    if ($summary || $summaryCounts) {
+        $report = JsonInspector::summary($changes);
+        if ($summaryCounts) {
+            unset($report['paths']);
+        }
         echo json_encode(
-            JsonInspector::summary($changes),
+            $report,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
         ) . "\n";
     } elseif ($format === 'text') {

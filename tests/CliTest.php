@@ -63,6 +63,29 @@ try {
     cliAssert($status === 0 && $stats['total'] === 1 &&
         $stats['paths'] === ['/team/skills'], 'ignore specified JSON Pointer subtree');
 
+    [$status, $output, $error] = runCli([$old, $new, '--array-mode=index',
+        '--summary-counts', '--fail-on-diff']);
+    cliAssert($status === 1 && $error === '' && json_decode($output, true, 32, JSON_THROW_ON_ERROR) ===
+        ['total' => 2, 'add' => 1, 'remove' => 0, 'replace' => 1],
+        'counts-only report does not emit paths or values');
+
+    [$status, $output] = runCli([$new, $old, '--array-mode=index',
+        '--path=/team/skills', '--summary-counts', '--fail-on-diff']);
+    cliAssert($status === 1 && json_decode($output, true, 32, JSON_THROW_ON_ERROR) ===
+        ['total' => 1, 'add' => 0, 'remove' => 1, 'replace' => 0],
+        'counts-only report uses the selected paths');
+
+    [$status, $output] = runCli([$old, $new, '--ignore-path=/team', '--summary-counts', '--fail-on-diff']);
+    cliAssert($status === 0 && json_decode($output, true, 32, JSON_THROW_ON_ERROR) ===
+        ['total' => 0, 'add' => 0, 'remove' => 0, 'replace' => 0],
+        'counts-only report treats filtered changes as equal');
+
+    foreach (['--summary', '--format=csv'] as $conflictingOption) {
+        [$status, $output, $error] = runCli([$old, $new, '--summary-counts', $conflictingOption]);
+        cliAssert($status === 2 && $output === '' && str_contains($error, 'incompatível'),
+            'counts-only rejects contradictory output settings');
+    }
+
     [$status] = runCli([$old, $new, '--ignore-path=/team', '--fail-on-diff']);
     cliAssert($status === 0, 'excluded changes do not trigger fail-on-diff');
 
@@ -114,7 +137,7 @@ try {
 
     $outOfRange = $directory . '/fora-do-intervalo.json';
     file_put_contents($outOfRange, '{"measurements":[1e400]}');
-    foreach ([[], ['--summary'], ['--format=text'], ['--format=csv']] as $flags) {
+    foreach ([[], ['--summary'], ['--summary-counts'], ['--format=text'], ['--format=csv']] as $flags) {
         [$status, $output, $error] = runCli([$outOfRange, $outOfRange, ...$flags]);
         cliAssert($status === 2 && $output === '' && str_contains($error, 'intervalo finito'),
             'invalid finite range is reported before any mode can emit a report');
@@ -123,7 +146,7 @@ try {
     cliAssert($status === 2 && $output === '' && str_contains($error, 'intervalo finito'),
         'legacy command uses the same numeric validation');
 
-    echo "JsonInspector CLI: 24 scenarios passed.\n";
+    echo "JsonInspector CLI: 30 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
