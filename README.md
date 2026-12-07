@@ -20,9 +20,11 @@ php cli/inspect.php examples/antes.json examples/depois.json --format=text
 php cli/inspect.php examples/antes.json examples/depois.json --format=csv > relatorio.csv
 php cli/inspect.php examples/antes.json examples/depois.json --array-mode=index
 php cli/inspect.php examples/antes.json examples/depois.json --path=/cliente --summary
-php cli/inspect.php examples/antes.json examples/depois.json --fail-on-diff
+php cli/inspect.php examples/antes.json examples/depois.json --summary-counts --fail-on-diff
 php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/metadata/updatedAt
 ```
+
+`--summary` inclui os caminhos alterados. Para compartilhar só contagens, use `--summary-counts`: a saída JSON contém apenas `total`, `add`, `remove` e `replace`, após os filtros, sem caminhos nem valores. Não combine com `--summary` nem com formatos não JSON.
 
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
 
