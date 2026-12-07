@@ -127,26 +127,48 @@ final class JsonInspector
 
     public static function at(mixed $document, string $pointer): mixed
     {
-        foreach (self::segments($pointer) as $segment) {
+        [, $value] = self::lookup($document, self::segments($pointer), $pointer, true);
+        return $value;
+    }
+
+    /**
+     * @param list<string> $segments
+     * @return array{bool, mixed}
+     */
+    private static function lookup(
+        mixed $document, array $segments, string $pointer, bool $required
+    ): array {
+        foreach ($segments as $segment) {
             if ($document instanceof stdClass) {
                 if (!property_exists($document, $segment)) {
+                    if (!$required) {
+                        return [false, null];
+                    }
                     throw new InvalidArgumentException('Caminho não encontrado: ' . $pointer);
                 }
                 $document = $document->{$segment};
             } elseif (is_array($document)) {
-                if ($segment === '-' || !preg_match('/^(0|[1-9][0-9]*)$/D', $segment)) {
+                if (!preg_match('/^(0|[1-9][0-9]*)$/D', $segment)) {
                     throw new InvalidArgumentException('Índice de array inválido.');
                 }
-                $index = (int) $segment;
-                if (!array_key_exists($index, $document)) {
+                $max = (string) PHP_INT_MAX;
+                if (strlen($segment) > strlen($max) ||
+                    (strlen($segment) === strlen($max) && strcmp($segment, $max) > 0) ||
+                    !array_key_exists((int) $segment, $document)) {
+                    if (!$required) {
+                        return [false, null];
+                    }
                     throw new InvalidArgumentException('Índice ausente: ' . $pointer);
                 }
-                $document = $document[$index];
+                $document = $document[(int) $segment];
             } else {
+                if (!$required) {
+                    return [false, null];
+                }
                 throw new InvalidArgumentException('O caminho atravessa um valor escalar.');
             }
         }
-        return $document;
+        return [true, $document];
     }
 
     /**
@@ -160,12 +182,40 @@ final class JsonInspector
         mixed $after,
         string $arrayMode = 'atomic'
     ): array {
-        if (!in_array($arrayMode, ['atomic', 'index'], true)) {
-            throw new InvalidArgumentException('Modo de comparação inválido.');
-        }
+        self::validateArrayMode($arrayMode);
         $changes = [];
         self::walk($before, $after, '', $arrayMode, 0, $changes);
         return $changes;
+    }
+
+    /**
+     * Compare values at one pointer, keeping absolute paths in the report.
+     * @return list<array<string,mixed>>
+     */
+    public static function compareAt(
+        mixed $before, mixed $after, string $pointer, string $arrayMode = 'atomic'
+    ): array {
+        self::validateArrayMode($arrayMode);
+        $segments = self::segments($pointer);
+        [$leftFound, $left] = self::lookup($before, $segments, $pointer, false);
+        [$rightFound, $right] = self::lookup($after, $segments, $pointer, false);
+        if (!$leftFound && !$rightFound) {
+            throw new InvalidArgumentException('Caminho ausente nos dois documentos.');
+        }
+        $changes = [];
+        if (!$leftFound || !$rightFound) {
+            self::emit($changes, $leftFound ? 'remove' : 'add', $pointer, $left, $right);
+        } else {
+            self::walk($left, $right, $pointer, $arrayMode, count($segments), $changes);
+        }
+        return $changes;
+    }
+
+    private static function validateArrayMode(string $arrayMode): void
+    {
+        if (!in_array($arrayMode, ['atomic', 'index'], true)) {
+            throw new InvalidArgumentException('Modo de comparação inválido.');
+        }
     }
 
     /** @param list<array<string, mixed>> $changes */

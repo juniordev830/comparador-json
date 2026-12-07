@@ -17,7 +17,8 @@ function usage(): string
         '  --format=json        Saída JSON (padrão)',
         '  --format=text        Relatório legível no terminal',
         '  --format=csv         CSV para importar em planilhas',
-        '  --path=/a/b          Mostrar apenas diferenças neste JSON Pointer',
+        '  --path=/a/b          Filtrar diferenças registradas neste JSON Pointer',
+        '  --compare-at=/a/b    Comparar diretamente os valores neste JSON Pointer',
         '  --ignore-path=/a/b   Ignorar mudanças nesta subárvore (repetível)',
         '  --summary            Resumo em JSON com contagens e caminhos',
         '  --summary-counts     Resumo em JSON só com contagens',
@@ -46,7 +47,8 @@ function run(array $args): int
 
     $arrayMode = 'atomic';
     $format = 'json';
-    $prefix = '';
+    $prefix = null;
+    $compareAt = null;
     $ignoredPaths = [];
     $summary = false;
     $summaryCounts = false;
@@ -59,6 +61,11 @@ function run(array $args): int
             $format = substr($flag, strlen('--format='));
         } elseif (str_starts_with($flag, '--path=')) {
             $prefix = substr($flag, strlen('--path='));
+        } elseif (str_starts_with($flag, '--compare-at=')) {
+            if ($compareAt !== null) {
+                throw new InvalidArgumentException('--compare-at só pode ser informado uma vez.');
+            }
+            $compareAt = substr($flag, strlen('--compare-at='));
         } elseif (str_starts_with($flag, '--ignore-path=')) {
             $ignoredPaths[] = substr($flag, strlen('--ignore-path='));
         } elseif ($flag === '--summary') {
@@ -78,10 +85,14 @@ function run(array $args): int
     if ($summaryCounts && ($summary || $format !== 'json')) {
         throw new InvalidArgumentException('--summary-counts é incompatível com --summary e formatos não JSON.');
     }
+    if ($compareAt !== null && $prefix !== null) {
+        throw new InvalidArgumentException('--compare-at é incompatível com --path.');
+    }
     $before = JsonInspector::read($beforePath);
     $after = JsonInspector::read($afterPath);
-    $changes = JsonInspector::compare($before, $after, $arrayMode);
-    $changes = JsonInspector::filter($changes, $prefix);
+    $changes = $compareAt === null
+        ? JsonInspector::filter(JsonInspector::compare($before, $after, $arrayMode), $prefix ?? '')
+        : JsonInspector::compareAt($before, $after, $compareAt, $arrayMode);
     $changes = JsonInspector::exclude($changes, $ignoredPaths);
 
     if ($summary || $summaryCounts) {

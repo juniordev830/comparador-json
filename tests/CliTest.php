@@ -96,6 +96,56 @@ try {
     [$status] = runCli([$old, $new, '--ignore-path=/team/~2bad']);
     cliAssert($status === 2, 'invalid JSON Pointer escape is rejected');
 
+    $scopedOld = $directory . '/escopo-antes.json';
+    $scopedNew = $directory . '/escopo-depois.json';
+    file_put_contents($scopedOld, '{"grupo":[{"x":null,"irmao":1}]}');
+    file_put_contents($scopedNew, '{"grupo":[{"x":4,"irmao":2},{"x":null}]}');
+    [$status, $output] = runCli([$scopedOld, $scopedNew, '--compare-at=/grupo/0/x', '--fail-on-diff']);
+    cliAssert($status === 1 && json_decode($output, true, 32, JSON_THROW_ON_ERROR) ===
+        [['op' => 'replace', 'path' => '/grupo/0/x', 'old' => null, 'value' => 4]],
+        'direct comparison reaches a child inside an atomic array');
+
+    [$status, $output] = runCli([$scopedOld, $scopedNew, '--compare-at=/grupo/1/x']);
+    cliAssert($status === 0 && json_decode($output, true, 32, JSON_THROW_ON_ERROR) ===
+        [['op' => 'add', 'path' => '/grupo/1/x', 'value' => null]],
+        'direct comparison distinguishes a missing path from an added null');
+
+    [$status, $output] = runCli([$scopedNew, $scopedOld, '--compare-at=/grupo/1/x']);
+    cliAssert($status === 0 && json_decode($output, true, 32, JSON_THROW_ON_ERROR) ===
+        [['op' => 'remove', 'path' => '/grupo/1/x', 'old' => null]],
+        'direct comparison distinguishes removed null from an absent path');
+
+    [$status, $output] = runCli([$scopedOld, $scopedNew, '--compare-at=/grupo/0', '--format=text']);
+    cliAssert($status === 0 && str_contains($output, 'REPLACE /grupo/0/x') &&
+        str_contains($output, 'REPLACE /grupo/0/irmao'), 'nested paths remain absolute');
+
+    [$status, $output] = runCli([$scopedOld, $scopedNew, '--compare-at=/grupo', '--array-mode=index']);
+    cliAssert($status === 0 && array_column(json_decode($output, true, 32, JSON_THROW_ON_ERROR), 'path') ===
+        ['/grupo/0/irmao', '/grupo/0/x', '/grupo/1'], 'direct selection keeps the selected array comparison mode');
+
+    [$status, $output, $error] = runCli([$scopedOld, $scopedNew, '--compare-at=/grupo/01']);
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'Índice de array inválido'),
+        'invalid array index syntax is not treated as a missing value');
+
+    [$status, $output, $error] = runCli([$scopedOld, $scopedNew, '--compare-at=/grupo/' . PHP_INT_MAX . '0']);
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'ausente nos dois'),
+        'an unrepresentable numeric index is missing, not truncated');
+
+    [$status, $output] = runCli([$scopedOld, $scopedNew, '--compare-at=', '--summary-counts']);
+    cliAssert($status === 0 && json_decode($output, true, 32, JSON_THROW_ON_ERROR)['total'] === 1,
+        'empty direct comparison pointer selects the root');
+
+    foreach ([
+        ['--compare-at=/inexistente'],
+        ['--compare-at=/grupo/~2'],
+        ['--compare-at=/grupo', '--compare-at=/grupo/0'],
+        ['--compare-at=/grupo', '--path=/grupo'],
+        ['--compare-at=/grupo/1/x', '--array-mode=invalid'],
+    ] as $flags) {
+        [$status, $output, $error] = runCli([$scopedOld, $scopedNew, ...$flags]);
+        cliAssert($status === 2 && $output === '' && $error !== '', 'invalid direct comparison rejects the command');
+    }
+
     [$status, $output] = runCli([$old, $new, '--format=text']);
     cliAssert(str_contains($output, 'REPLACE /team/name'), 'human readable output');
 
@@ -146,7 +196,7 @@ try {
     cliAssert($status === 2 && $output === '' && str_contains($error, 'intervalo finito'),
         'legacy command uses the same numeric validation');
 
-    echo "JsonInspector CLI: 30 scenarios passed.\n";
+    echo "JsonInspector CLI: 43 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
