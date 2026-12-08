@@ -40,6 +40,36 @@ function cliAssert(bool $condition, string $message): void
 try {
     $old = $directory . '/antes.json';
     $new = $directory . '/depois.json';
+
+    $legacyArray = '{"items":[{"tag":"a","score":1},{"tag":"b"}]}';
+    foreach ([
+        '{"items":[{"score":1,"tag":"a"},{"tag":"b"}]}' => [],
+        '{"items":[{"score":1.0,"tag":"a"},{"tag":"b"}]}' =>
+            [['op' => 'replace', 'path' => '/items',
+                'old' => [['tag' => 'a', 'score' => 1], ['tag' => 'b']],
+                'value' => [['score' => 1.0, 'tag' => 'a'], ['tag' => 'b']]]],
+        '{"items":[{"tag":"b"},{"tag":"a","score":1}]}' =>
+            [['op' => 'replace', 'path' => '/items',
+                'old' => [['tag' => 'a', 'score' => 1], ['tag' => 'b']],
+                'value' => [['tag' => 'b'], ['tag' => 'a', 'score' => 1]]]],
+    ] as $variant => $expected) {
+        file_put_contents($old, $legacyArray);
+        file_put_contents($new, $variant);
+        [$status, $output, $error] = runCli([$old, $new], '/main.php');
+        cliAssert($status === 0 && $error === '' &&
+            json_decode($output, true, 32, JSON_THROW_ON_ERROR) === $expected,
+            'legacy arrays compare structurally: ' . $variant);
+        cliAssert(file_get_contents($old) === $legacyArray && file_get_contents($new) === $variant,
+            'legacy CLI leaves both operands unchanged');
+    }
+
+    $deepArray = str_repeat('[', 80) . '{"a":1,"b":2}' . str_repeat(']', 80);
+    file_put_contents($old, $deepArray);
+    file_put_contents($new, str_replace('{"a":1,"b":2}', '{"b":2,"a":1}', $deepArray));
+    [$status, $output, $error] = runCli([$old, $new], '/main.php');
+    cliAssert($status === 0 && $error === '' && json_decode($output, true) === [],
+        'legacy structural comparisons keep the existing depth budget');
+
     file_put_contents($old, '{"team":{"name":"Ana","skills":["PHP"]}}');
     file_put_contents($new, '{"team":{"name":"Bruno","skills":["PHP","SQL"]}}');
 

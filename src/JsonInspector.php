@@ -13,6 +13,7 @@ final class JsonInspector
     public const MAX_BYTES = 2_000_000;
     public const MAX_DEPTH = 64;
     public const MAX_CHANGES = 10_000;
+    private const LEGACY_MAX_DEPTH = 128;
 
     /**
      * Decode JSON without losing the difference between [] and {}.
@@ -53,7 +54,7 @@ final class JsonInspector
     /** Preserve the original command's document depth without duplicating parsing. */
     public static function readLegacy(string $filename): mixed
     {
-        return self::decodeWithDepth(self::readBounded($filename), 128);
+        return self::decodeWithDepth(self::readBounded($filename), self::LEGACY_MAX_DEPTH);
     }
 
     private static function decodeWithDepth(string $data, int $depth): mixed
@@ -286,13 +287,20 @@ final class JsonInspector
         self::emit($changes, 'replace', $path, $a, $b);
     }
 
+    /** Legacy arrays use the same structural equality with their original depth limit. */
+    public static function legacyArraysEqual(array $a, array $b): bool
+    {
+        return self::equal($a, $b, maxDepth: self::LEGACY_MAX_DEPTH);
+    }
+
     /**
      * Compare JSON values structurally: object key order is irrelevant, while
      * array positions and scalar types remain significant.
      */
-    private static function equal(mixed $a, mixed $b, int $depth = 0): bool
-    {
-        if ($depth > self::MAX_DEPTH) {
+    private static function equal(
+        mixed $a, mixed $b, int $depth = 0, int $maxDepth = self::MAX_DEPTH
+    ): bool {
+        if ($depth > $maxDepth) {
             throw new RuntimeException('Profundidade máxima excedida.');
         }
         if (get_debug_type($a) !== get_debug_type($b)) {
@@ -306,7 +314,7 @@ final class JsonInspector
             }
             foreach ($left as $key => $value) {
                 if (!array_key_exists($key, $right) ||
-                    !self::equal($value, $right[$key], $depth + 1)) {
+                    !self::equal($value, $right[$key], $depth + 1, $maxDepth)) {
                     return false;
                 }
             }
@@ -318,7 +326,7 @@ final class JsonInspector
             }
             foreach ($a as $index => $value) {
                 if (!array_key_exists($index, $b) ||
-                    !self::equal($value, $b[$index], $depth + 1)) {
+                    !self::equal($value, $b[$index], $depth + 1, $maxDepth)) {
                     return false;
                 }
             }

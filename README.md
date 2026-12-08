@@ -12,6 +12,11 @@ O comando original continua funcionando:
 php main.php examples/antes.json examples/depois.json
 ```
 
+No comando original, uma diferença dentro de um array gera uma única
+substituição no caminho do array. A ordem dos elementos importa, mas a
+ordem das chaves dos objetos não; `1` e `1.0` continuam distinguíveis no
+relatório.
+
 A nova CLI oferece relatórios e filtros:
 
 ```bash

@@ -19,7 +19,7 @@ function diff(mixed $a, mixed $b, string $path=''): array {
         }
     } elseif (is_array($a) && is_array($b)) {
         // Arrays are replaced as one value; this report is not an RFC 6902 patch.
-        if (json_encode($a,JSON_THROW_ON_ERROR)!==json_encode($b,JSON_THROW_ON_ERROR)) $out[]=['op'=>'replace','path'=>$path,'old'=>$a,'value'=>$b];
+        if (!JsonInspector::legacyArraysEqual($a,$b)) $out[]=['op'=>'replace','path'=>$path,'old'=>$a,'value'=>$b];
     } elseif (get_debug_type($a)!==get_debug_type($b) || $a!==$b) {
         $out[]=['op'=>'replace','path'=>$path,'old'=>$a,'value'=>$b];
     }
@@ -35,5 +35,5 @@ try {
         echo "4 cenários OK\n"; exit(0);
     }
     if (count($argv)!==3) throw new InvalidArgumentException('Uso: php main.php antes.json depois.json');
-    echo json_encode(diff(JsonInspector::readLegacy($argv[1]),JsonInspector::readLegacy($argv[2])),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
+    echo json_encode(diff(JsonInspector::readLegacy($argv[1]),JsonInspector::readLegacy($argv[2])),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable $e) { fwrite(STDERR,"Erro: {$e->getMessage()}\n"); exit(2); }
