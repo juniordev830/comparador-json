@@ -97,6 +97,10 @@ $object = json('{"a/b":{"~name":[0,{"x":null}]}}');
 check(JsonInspector::at($object, '/a~1b/~0name/1/x') === null, 'pointer nested null');
 check(JsonInspector::at($object, '') instanceof stdClass, 'pointer root');
 check(JsonInspector::at(json('[10,20]'), '/1') === 20, 'pointer array');
+check(JsonInspector::at([PHP_INT_MAX => 'last'], '/' . PHP_INT_MAX) === 'last',
+    'large representable index keeps its identity');
+throws(static fn() => JsonInspector::at([PHP_INT_MAX => 'last'], '/' . PHP_INT_MAX . '0'),
+    'out-of-range index cannot alias the last representable key');
 check(JsonInspector::segments('/')[0] === '', 'empty property key');
 check(JsonInspector::segments('/a~1b')[0] === 'a/b', 'unescape pointer');
 throws(static fn() => JsonInspector::at($object, '/unknown'), 'missing key');

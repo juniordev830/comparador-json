@@ -20,6 +20,7 @@ php cli/inspect.php examples/antes.json examples/depois.json --format=text
 php cli/inspect.php examples/antes.json examples/depois.json --format=csv > relatorio.csv
 php cli/inspect.php examples/antes.json examples/depois.json --array-mode=index
 php cli/inspect.php examples/antes.json examples/depois.json --path=/cliente --summary
+php cli/inspect.php examples/antes.json examples/depois.json --compare-at=/cliente
 php cli/inspect.php examples/antes.json examples/depois.json --summary-counts --fail-on-diff
 php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/metadata/updatedAt
 ```
@@ -34,6 +35,12 @@ Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferen
 Use `--ignore-path=/caminho` uma ou mais vezes para retirar determinadas alterações de relatórios, resumo e do código de saída `--fail-on-diff`. A opção usa JSON Pointer, inclusive `~1` para barras e `~0` para tils. O filtro respeita segmentos: ignorar `/audit` não ignora `/auditor`.
 
 **Limitação importante:** o filtro é aplicado **após** a comparação e não oculta informações na memória nem remove mudanças em um caminho ancestral; não use como redator de segredos. No modo `atomic` para arrays, mudanças nos filhos aparecem no caminho do array inteiro. O limite de 10.000 alterações continua aplicado antes do filtro.
+
+Quando precisar comparar o valor de um campo diretamente, use
+`--compare-at=/a/b`. Funciona também em um filho de array no modo padrão,
+mantém caminhos absolutos no relatório e distingue campo ausente de `null`.
+Ausência nos dois arquivos é erro. Não combine com `--path` nem use como
+redator de dados. Veja os [critérios](docs/specs/comparar-diretamente-no-pointer.md).
 
 ## Implementação
 
