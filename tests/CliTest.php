@@ -126,6 +126,18 @@ try {
     [$status] = runCli([$old, $new, '--ignore-path=/team/~2bad']);
     cliAssert($status === 2, 'invalid JSON Pointer escape is rejected');
 
+    foreach ([
+        ['--path=', '--path=/team/missing'],
+        ['--array-mode=index', '--array-mode=atomic'],
+        ['--format=json', '--format=csv'],
+        ['--compare-at=/team/name', '--compare-at=/team/skills'],
+    ] as [$first, $second]) {
+        [$status, $output, $error] = runCli([$old, $new, $first, $second, '--fail-on-diff']);
+        cliAssert($status === 2 && $output === '' &&
+            str_contains($error, explode('=', $first, 2)[0] . ' só pode ser informado uma vez.'),
+            'duplicated single-value option cannot silently replace the prior value: ' . $first);
+    }
+
     $scopedOld = $directory . '/escopo-antes.json';
     $scopedNew = $directory . '/escopo-depois.json';
     file_put_contents($scopedOld, '{"grupo":[{"x":null,"irmao":1}]}');

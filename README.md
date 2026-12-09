@@ -35,6 +35,8 @@ php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/meta
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
 
 
+As opções `--array-mode`, `--format`, `--path` e `--compare-at` aceitam apenas um valor por chamada. Repetir uma delas encerra com código 2 em vez de substituir o valor anterior. Use `--ignore-path` para informar vários caminhos a ignorar.
+
 ## Ignorar caminhos específicos
 
 Use `--ignore-path=/caminho` uma ou mais vezes para retirar determinadas alterações de relatórios, resumo e do código de saída `--fail-on-diff`. A opção usa JSON Pointer, inclusive `~1` para barras e `~0` para tils. O filtro respeita segmentos: ignorar `/audit` não ignora `/auditor`.

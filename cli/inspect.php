@@ -53,8 +53,17 @@ function run(array $args): int
     $summary = false;
     $summaryCounts = false;
     $failOnDiff = false;
+    $singleValueOptions = ['--array-mode', '--format', '--path', '--compare-at'];
+    $seenOptions = [];
 
     foreach (array_slice($args, 2) as $flag) {
+        [$option] = explode('=', $flag, 2);
+        if (in_array($option, $singleValueOptions, true)) {
+            if (isset($seenOptions[$option])) {
+                throw new InvalidArgumentException($option . ' só pode ser informado uma vez.');
+            }
+            $seenOptions[$option] = true;
+        }
         if (str_starts_with($flag, '--array-mode=')) {
             $arrayMode = substr($flag, strlen('--array-mode='));
         } elseif (str_starts_with($flag, '--format=')) {
@@ -62,9 +71,6 @@ function run(array $args): int
         } elseif (str_starts_with($flag, '--path=')) {
             $prefix = substr($flag, strlen('--path='));
         } elseif (str_starts_with($flag, '--compare-at=')) {
-            if ($compareAt !== null) {
-                throw new InvalidArgumentException('--compare-at só pode ser informado uma vez.');
-            }
             $compareAt = substr($flag, strlen('--compare-at='));
         } elseif (str_starts_with($flag, '--ignore-path=')) {
             $ignoredPaths[] = substr($flag, strlen('--ignore-path='));
