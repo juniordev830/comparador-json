@@ -84,6 +84,25 @@ try {
     $differences = json_decode($output, true, 32, JSON_THROW_ON_ERROR);
     cliAssert($differences[1]['path'] === '/team/skills/1', 'array index path');
 
+    [$status, $output, $error] = runCli([$old, $new, '--array-mode=index',
+        '--op=add', '--summary-counts', '--fail-on-diff']);
+    cliAssert($status === 1 && $error === '' && json_decode($output, true) ===
+        ['total' => 1, 'add' => 1, 'remove' => 0, 'replace' => 0],
+        'operation filter applies to counts and exit code');
+    [$status, $output] = runCli([$old, $new, '--op=remove', '--fail-on-diff']);
+    cliAssert($status === 0 && json_decode($output, true) === [],
+        'unmatched operations do not trigger fail-on-diff');
+    [$status, $output] = runCli([$old, $new, '--op=replace', '--format=text']);
+    cliAssert($status === 0 && str_contains($output, '/team/name'), 'text honors operation filter');
+    [$status, $output] = runCli([$old, $new, '--array-mode=index',
+        '--op=add', '--ignore-path=/team/skills', '--fail-on-diff']);
+    cliAssert($status === 0 && json_decode($output, true) === [],
+        'operation and ignore filters compose');
+    foreach ([['--op='], ['--op=move'], ['--op=add', '--op=replace']] as $ops) {
+        [$status, $output, $error] = runCli([$old, $new, ...$ops]);
+        cliAssert($status === 2 && $output === '' && $error !== '', 'invalid operation option rejected');
+    }
+
     [$status, $output] = runCli([$old, $new, '--path=/team/name', '--summary']);
     $stats = json_decode($output, true, 32, JSON_THROW_ON_ERROR);
     cliAssert($stats['total'] === 1, 'path filtering');
