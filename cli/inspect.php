@@ -20,6 +20,7 @@ function usage(): string
         '  --path=/a/b          Filtrar diferenças registradas neste JSON Pointer',
         '  --compare-at=/a/b    Comparar diretamente os valores neste JSON Pointer',
         '  --ignore-path=/a/b   Ignorar mudanças nesta subárvore (repetível)',
+        '  --op=add|remove|replace  Exibir somente esta operação',
         '  --summary            Resumo em JSON com contagens e caminhos',
         '  --summary-counts     Resumo em JSON só com contagens',
         '  --fail-on-diff       Código de saída 1 quando houver diferenças',
@@ -50,10 +51,11 @@ function run(array $args): int
     $prefix = null;
     $compareAt = null;
     $ignoredPaths = [];
+    $operation = null;
     $summary = false;
     $summaryCounts = false;
     $failOnDiff = false;
-    $singleValueOptions = ['--array-mode', '--format', '--path', '--compare-at'];
+    $singleValueOptions = ['--array-mode', '--format', '--path', '--compare-at', '--op'];
     $seenOptions = [];
 
     foreach (array_slice($args, 2) as $flag) {
@@ -74,6 +76,8 @@ function run(array $args): int
             $compareAt = substr($flag, strlen('--compare-at='));
         } elseif (str_starts_with($flag, '--ignore-path=')) {
             $ignoredPaths[] = substr($flag, strlen('--ignore-path='));
+        } elseif (str_starts_with($flag, '--op=')) {
+            $operation = substr($flag, strlen('--op='));
         } elseif ($flag === '--summary') {
             $summary = true;
         } elseif ($flag === '--summary-counts') {
@@ -88,6 +92,9 @@ function run(array $args): int
     if (!in_array($format, ['json', 'text', 'csv'], true)) {
         throw new InvalidArgumentException('Formato inválido.');
     }
+    if ($operation !== null && !in_array($operation, ['add', 'remove', 'replace'], true)) {
+        throw new InvalidArgumentException('Operação inválida: use add, remove ou replace.');
+    }
     if ($summaryCounts && ($summary || $format !== 'json')) {
         throw new InvalidArgumentException('--summary-counts é incompatível com --summary e formatos não JSON.');
     }
@@ -100,6 +107,11 @@ function run(array $args): int
         ? JsonInspector::filter(JsonInspector::compare($before, $after, $arrayMode), $prefix ?? '')
         : JsonInspector::compareAt($before, $after, $compareAt, $arrayMode);
     $changes = JsonInspector::exclude($changes, $ignoredPaths);
+    if ($operation !== null) {
+        $changes = array_values(array_filter(
+            $changes, static fn (array $change): bool => $change['op'] === $operation
+        ));
+    }
 
     if ($summary || $summaryCounts) {
         $report = JsonInspector::summary($changes);

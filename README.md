@@ -27,6 +27,7 @@ php cli/inspect.php examples/antes.json examples/depois.json --array-mode=index
 php cli/inspect.php examples/antes.json examples/depois.json --path=/cliente --summary
 php cli/inspect.php examples/antes.json examples/depois.json --compare-at=/cliente
 php cli/inspect.php examples/antes.json examples/depois.json --summary-counts --fail-on-diff
+php cli/inspect.php examples/antes.json examples/depois.json --op=remove --fail-on-diff
 php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/metadata/updatedAt
 ```
 
@@ -35,7 +36,14 @@ php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/meta
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
 
 
-As opções `--array-mode`, `--format`, `--path` e `--compare-at` aceitam apenas um valor por chamada. Repetir uma delas encerra com código 2 em vez de substituir o valor anterior. Use `--ignore-path` para informar vários caminhos a ignorar.
+As opções `--array-mode`, `--format`, `--path`, `--compare-at` e `--op` aceitam apenas um valor por chamada. Repetir uma delas encerra com código 2 em vez de substituir o valor anterior. Use `--ignore-path` para informar vários caminhos a ignorar.
+
+Use `--op=add`, `--op=remove` ou `--op=replace` para mostrar apenas um
+tipo de mudança. O filtro vale para JSON, texto, CSV, resumos e
+`--fail-on-diff` e pode ser combinado com filtros de caminho. Por exemplo,
+em um pipeline, `--op=remove --fail-on-diff` retorna 1 apenas se houver
+remoções nos caminhos selecionados. Se arrays forem tratados como atômicos,
+mudanças dentro deles podem continuar aparecendo como `replace`.
 
 ## Ignorar caminhos específicos
 
