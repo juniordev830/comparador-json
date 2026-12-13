@@ -10,6 +10,7 @@ function usage(): string
     return implode("\n", [
         'Uso:',
         '  php cli/inspect.php antes.json depois.json [opções]',
+        '  Use --stdin no lugar de apenas um dos arquivos para ler a entrada padrão.',
         '',
         'Opções:',
         '  --array-mode=atomic  Arrays são substituídos como um único valor (padrão)',
@@ -32,6 +33,20 @@ function usage(): string
     ]);
 }
 
+function readOperand(string $path): mixed
+{
+    if ($path !== '--stdin') {
+        return JsonInspector::read($path);
+    }
+
+    // Read one extra byte so decode can tell a full-size input from truncation.
+    $data = stream_get_contents(STDIN, JsonInspector::MAX_BYTES + 1);
+    if ($data === false) {
+        throw new RuntimeException('Falha ao ler entrada padrão.');
+    }
+    return JsonInspector::decode($data);
+}
+
 function run(array $args): int
 {
     if ($args === [] || in_array('--help', $args, true)) {
@@ -42,8 +57,13 @@ function run(array $args): int
         throw new InvalidArgumentException('Informe dois arquivos JSON. Use --help.');
     }
     [$beforePath, $afterPath] = array_slice($args, 0, 2);
-    if (str_starts_with($beforePath, '--') || str_starts_with($afterPath, '--')) {
-        throw new InvalidArgumentException('Os dois primeiros argumentos devem ser arquivos.');
+    foreach ([$beforePath, $afterPath] as $path) {
+        if ($path !== '--stdin' && str_starts_with($path, '--')) {
+            throw new InvalidArgumentException('Os dois primeiros argumentos devem ser arquivos ou --stdin.');
+        }
+    }
+    if ($beforePath === '--stdin' && $afterPath === '--stdin') {
+        throw new InvalidArgumentException('Informe --stdin apenas uma vez.');
     }
 
     $arrayMode = 'atomic';
@@ -101,8 +121,8 @@ function run(array $args): int
     if ($compareAt !== null && $prefix !== null) {
         throw new InvalidArgumentException('--compare-at é incompatível com --path.');
     }
-    $before = JsonInspector::read($beforePath);
-    $after = JsonInspector::read($afterPath);
+    $before = readOperand($beforePath);
+    $after = readOperand($afterPath);
     $changes = $compareAt === null
         ? JsonInspector::filter(JsonInspector::compare($before, $after, $arrayMode), $prefix ?? '')
         : JsonInspector::compareAt($before, $after, $compareAt, $arrayMode);
