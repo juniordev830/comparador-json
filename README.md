@@ -52,6 +52,17 @@ prefira `--summary-counts`.
 
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
 
+Para um pipeline que só usa o código de saída, prefira `--check`: retorna
+**0** sem diferenças selecionadas, **1** com diferenças após os filtros e
+**2** em caso de erro. Não imprime relatório (diagnósticos de erro ainda
+saem em stderr). Respeita os mesmos limites de entrada e comparação e não
+pode ser combinado com `--format`, `--paths-only` ou resumos.
+
+```bash
+php cli/inspect.php examples/antes.json examples/depois.json --check --op=remove
+```
+
+
 
 As opções `--array-mode`, `--format`, `--path`, `--compare-at` e `--op` aceitam apenas um valor por chamada. Repetir uma delas encerra com código 2 em vez de substituir o valor anterior. Use `--ignore-path` para informar vários caminhos a ignorar.
 

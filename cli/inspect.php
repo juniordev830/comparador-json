@@ -25,6 +25,7 @@ function usage(): string
         '  --summary            Resumo em JSON com contagens e caminhos',
         '  --paths-only        Saída JSON só com operações e caminhos',
         '  --summary-counts     Resumo em JSON só com contagens',
+        '  --check              Só retorna o status, sem imprimir relatório',
         '  --fail-on-diff       Código de saída 1 quando houver diferenças',
         '  --help               Exibe esta ajuda',
         '',
@@ -77,6 +78,7 @@ function run(array $args): int
     $summary = false;
     $summaryCounts = false;
     $failOnDiff = false;
+    $check = false;
     $singleValueOptions = ['--array-mode', '--format', '--path', '--compare-at', '--op'];
     $seenOptions = [];
 
@@ -106,6 +108,8 @@ function run(array $args): int
             $summary = true;
         } elseif ($flag === '--summary-counts') {
             $summaryCounts = true;
+        } elseif ($flag === '--check') {
+            $check = true;
         } elseif ($flag === '--fail-on-diff') {
             $failOnDiff = true;
         } else {
@@ -118,6 +122,9 @@ function run(array $args): int
     }
     if ($operation !== null && !in_array($operation, ['add', 'remove', 'replace'], true)) {
         throw new InvalidArgumentException('Operação inválida: use add, remove ou replace.');
+    }
+    if ($check && ($pathsOnly || $summary || $summaryCounts || isset($seenOptions['--format']))) {
+        throw new InvalidArgumentException('--check é incompatível com resumos, --paths-only e --format.');
     }
     if ($pathsOnly && ($summary || $summaryCounts || $format !== 'json')) {
         throw new InvalidArgumentException('--paths-only é incompatível com resumos e formatos não JSON.');
@@ -138,6 +145,10 @@ function run(array $args): int
         $changes = array_values(array_filter(
             $changes, static fn (array $change): bool => $change['op'] === $operation
         ));
+    }
+
+    if ($check) {
+        return $changes !== [] ? 1 : 0;
     }
 
     if ($summary || $summaryCounts) {
