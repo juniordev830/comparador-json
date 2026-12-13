@@ -318,7 +318,33 @@ try {
         cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
             'stdin errors do not emit a partial report');
     }
-    echo "JsonInspector CLI: 52 scenarios passed.\n";
+    $checkBefore = '{"score":1,"category":"exemplo"}';
+    $checkAfter = '{"score":2,"category":"exemplo"}';
+    file_put_contents($old, $checkBefore);
+    file_put_contents($new, $checkAfter);
+    foreach ([
+        [[$old, $old, '--check'], 0],
+        [[$old, $new, '--check'], 1],
+        [[$old, $new, '--check', '--op=remove'], 0],
+        [[$old, $new, '--check', '--ignore-path=/score'], 0],
+        [[$old, $new, '--check', '--compare-at=/score', '--fail-on-diff'], 1],
+    ] as [$arguments, $expected]) {
+        [$status, $output, $error] = runCli($arguments);
+        cliAssert($status === $expected && $output === '' && $error === '',
+            'check honours comparison and filters without printing data');
+    }
+    cliAssert(file_get_contents($old) === $checkBefore && file_get_contents($new) === $checkAfter,
+        'check leaves both operands unchanged');
+    foreach (['--summary', '--summary-counts', '--paths-only', '--format=json', '--format=csv'] as $other) {
+        [$status, $output, $error] = runCli([$old, $new, '--check', $other]);
+        cliAssert($status === 2 && $output === '' && str_contains($error, 'incompatível'),
+            'check rejects explicit report modes: ' . $other);
+    }
+    file_put_contents($old, '{');
+    [$status, $output, $error] = runCli(['--stdin', $new, '--check'], '/cli/inspect.php', $old);
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'JSON inválido'),
+        'check still diagnoses invalid input on stderr');
+    echo "JsonInspector CLI: 64 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
