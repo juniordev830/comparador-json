@@ -44,6 +44,12 @@ um arquivo. Use `--stdin` em apenas uma posição. O comando original
 
 `--summary` inclui os caminhos alterados. Para compartilhar só contagens, use `--summary-counts`: a saída JSON contém apenas `total`, `add`, `remove` e `replace`, após os filtros, sem caminhos nem valores. Não combine com `--summary` nem com formatos não JSON.
 
+Use `--paths-only` para revisar quais campos mudaram sem exibir os valores
+anteriores ou novos: o JSON contém apenas `op` e `path` para cada mudança
+selecionada. O modo respeita os filtros e `--fail-on-diff`. Não combine com
+resumos ou formatos não JSON. Se os próprios nomes dos campos forem sensíveis,
+prefira `--summary-counts`.
+
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.
 
 

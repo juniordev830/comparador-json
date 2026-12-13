@@ -211,6 +211,38 @@ try {
         cliAssert($status === 2 && $output === '' && $error !== '', 'invalid direct comparison rejects the command');
     }
 
+    $pathsOld = $directory . '/paths-old.json';
+    $pathsNew = $directory . '/paths-new.json';
+    $rawOld = '{"perfil":{"nome":"Joana Antiga","rascunho":"Versão A","notas":"Remover depois"}}';
+    $rawNew = '{"perfil":{"nome":"Joana Nova","rascunho":"Versão B","status":"Aprovado"}}';
+    file_put_contents($pathsOld, $rawOld);
+    file_put_contents($pathsNew, $rawNew);
+    [$status, $output, $error] = runCli([
+        $pathsOld, '--stdin', '--paths-only', '--path=/perfil',
+        '--ignore-path=/perfil/rascunho', '--fail-on-diff',
+    ], '/cli/inspect.php', $pathsNew);
+    cliAssert($status === 1 && $error === '' && json_decode($output, true, 32, JSON_THROW_ON_ERROR) === [
+        ['op' => 'replace', 'path' => '/perfil/nome'],
+        ['op' => 'remove', 'path' => '/perfil/notas'],
+        ['op' => 'add', 'path' => '/perfil/status'],
+    ], 'paths-only emits only operations and paths after applying filters, including when piped');
+    cliAssert(file_get_contents($pathsOld) === $rawOld && file_get_contents($pathsNew) === $rawNew,
+        'paths-only leaves both inputs intact');
+
+    [$status, $output] = runCli([$pathsOld, $pathsNew, '--paths-only', '--op=remove']);
+    cliAssert($status === 0 && json_decode($output, true, 32, JSON_THROW_ON_ERROR) === [
+        ['op' => 'remove', 'path' => '/perfil/notas'],
+    ], 'paths-only applies the operation filter');
+
+    [$status, $output] = runCli([$pathsOld, $pathsOld, '--paths-only', '--fail-on-diff']);
+    cliAssert($status === 0 && trim($output) === '[]', 'paths-only returns an empty list for identical input');
+
+    foreach (['--summary', '--summary-counts', '--format=text', '--format=csv'] as $other) {
+        [$status, $output, $error] = runCli([$pathsOld, $pathsNew, '--paths-only', $other]);
+        cliAssert($status === 2 && $output === '' && str_contains($error, 'incompatível'),
+            'paths-only rejects conflicting formats without partial output: ' . $other);
+    }
+
     [$status, $output] = runCli([$old, $new, '--format=text']);
     cliAssert(str_contains($output, 'REPLACE /team/name'), 'human readable output');
 
@@ -286,7 +318,7 @@ try {
         cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
             'stdin errors do not emit a partial report');
     }
-    echo "JsonInspector CLI: 48 scenarios passed.\n";
+    echo "JsonInspector CLI: 52 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);

@@ -23,6 +23,7 @@ function usage(): string
         '  --ignore-path=/a/b   Ignorar mudanças nesta subárvore (repetível)',
         '  --op=add|remove|replace  Exibir somente esta operação',
         '  --summary            Resumo em JSON com contagens e caminhos',
+        '  --paths-only        Saída JSON só com operações e caminhos',
         '  --summary-counts     Resumo em JSON só com contagens',
         '  --fail-on-diff       Código de saída 1 quando houver diferenças',
         '  --help               Exibe esta ajuda',
@@ -72,6 +73,7 @@ function run(array $args): int
     $compareAt = null;
     $ignoredPaths = [];
     $operation = null;
+    $pathsOnly = false;
     $summary = false;
     $summaryCounts = false;
     $failOnDiff = false;
@@ -98,6 +100,8 @@ function run(array $args): int
             $ignoredPaths[] = substr($flag, strlen('--ignore-path='));
         } elseif (str_starts_with($flag, '--op=')) {
             $operation = substr($flag, strlen('--op='));
+        } elseif ($flag === '--paths-only') {
+            $pathsOnly = true;
         } elseif ($flag === '--summary') {
             $summary = true;
         } elseif ($flag === '--summary-counts') {
@@ -114,6 +118,9 @@ function run(array $args): int
     }
     if ($operation !== null && !in_array($operation, ['add', 'remove', 'replace'], true)) {
         throw new InvalidArgumentException('Operação inválida: use add, remove ou replace.');
+    }
+    if ($pathsOnly && ($summary || $summaryCounts || $format !== 'json')) {
+        throw new InvalidArgumentException('--paths-only é incompatível com resumos e formatos não JSON.');
     }
     if ($summaryCounts && ($summary || $format !== 'json')) {
         throw new InvalidArgumentException('--summary-counts é incompatível com --summary e formatos não JSON.');
@@ -147,8 +154,12 @@ function run(array $args): int
     } elseif ($format === 'csv') {
         echo JsonInspector::asCsv($changes);
     } else {
+        $report = $pathsOnly ? array_map(
+            static fn (array $change): array => ['op' => $change['op'], 'path' => $change['path']],
+            $changes
+        ) : $changes;
         echo json_encode(
-            $changes,
+            $report,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE |
             JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
         ) . "\n";
