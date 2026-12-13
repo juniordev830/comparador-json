@@ -31,6 +31,17 @@ php cli/inspect.php examples/antes.json examples/depois.json --op=remove --fail-
 php cli/inspect.php examples/antes.json examples/depois.json --ignore-path=/metadata/updatedAt
 ```
 
+Para comparar o JSON gerado por outro comando sem salvá-lo em um arquivo,
+use `--stdin` no lugar de um dos dois arquivos:
+
+```bash
+cat examples/depois.json | php cli/inspect.php examples/antes.json --stdin --summary
+```
+
+A entrada padrão aceita o mesmo limite de 2 MB e as mesmas validações de
+um arquivo. Use `--stdin` em apenas uma posição. O comando original
+`php main.php` continua aceitando somente arquivos.
+
 `--summary` inclui os caminhos alterados. Para compartilhar só contagens, use `--summary-counts`: a saída JSON contém apenas `total`, `add`, `remove` e `replace`, após os filtros, sem caminhos nem valores. Não combine com `--summary` nem com formatos não JSON.
 
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.

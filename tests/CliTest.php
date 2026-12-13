@@ -6,7 +6,7 @@ if (!mkdir($directory, 0700, true)) {
     throw new RuntimeException('Pasta temporária indisponível');
 }
 
-function runCli(array $arguments, string $script = "/cli/inspect.php"): array
+function runCli(array $arguments, string $script = "/cli/inspect.php", ?string $inputPath = null): array
 {
     global $directory;
     $command = array_merge(
@@ -14,9 +14,13 @@ function runCli(array $arguments, string $script = "/cli/inspect.php"): array
         $arguments
     );
     $pipes = [];
+    $descriptors = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+    if ($inputPath !== null) {
+        $descriptors[0] = ['file', $inputPath, 'r'];
+    }
     $process = proc_open(
         $command,
-        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $descriptors,
         $pipes,
         $directory
     );
@@ -257,7 +261,32 @@ try {
     cliAssert($status === 2 && $output === '' && str_contains($error, 'intervalo finito'),
         'legacy command uses the same numeric validation');
 
-    echo "JsonInspector CLI: 43 scenarios passed.\n";
+    file_put_contents($old, '{"score":1}');
+    file_put_contents($new, '{"score":2}');
+    foreach ([
+        [['--stdin', $new], $old],
+        [[$old, '--stdin'], $new],
+    ] as [$operands, $source]) {
+        [$status, $output, $error] = runCli(
+            [...$operands, '--path=/score', '--fail-on-diff'], "/cli/inspect.php", $source
+        );
+        cliAssert($status === 1 && $error === '' && json_decode($output, true) === [
+            ['op' => 'replace', 'path' => '/score', 'old' => 1, 'value' => 2],
+        ], 'stdin works in either position and preserves filters and exit codes');
+    }
+    [$status, $output, $error] = runCli(['--stdin', '--stdin'], "/cli/inspect.php", $old);
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'apenas uma'),
+        'stdin cannot be used twice');
+    foreach ([
+        ['{', 'JSON inválido'],
+        ['{"score":1}' . str_repeat(' ', 2_000_000), '2 MB'],
+    ] as [$input, $expectedError]) {
+        file_put_contents($old, $input);
+        [$status, $output, $error] = runCli(['--stdin', $new, '--format=csv'], "/cli/inspect.php", $old);
+        cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
+            'stdin errors do not emit a partial report');
+    }
+    echo "JsonInspector CLI: 48 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
