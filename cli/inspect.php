@@ -135,6 +135,16 @@ function run(array $args): int
     if ($compareAt !== null && $prefix !== null) {
         throw new InvalidArgumentException('--compare-at é incompatível com --path.');
     }
+    // Diagnose option syntax before opening files or waiting for stdin.
+    if (!in_array($arrayMode, ['atomic', 'index'], true)) {
+        throw new InvalidArgumentException('Modo de comparação inválido.');
+    }
+    if (count($ignoredPaths) > 100) {
+        throw new InvalidArgumentException('Informe até 100 caminhos ignorados.');
+    }
+    foreach ([$compareAt ?? $prefix ?? '', ...$ignoredPaths] as $pointer) {
+        JsonInspector::segments($pointer);
+    }
     $before = readOperand($beforePath);
     $after = readOperand($afterPath);
     $changes = $compareAt === null
