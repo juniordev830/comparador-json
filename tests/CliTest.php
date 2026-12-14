@@ -237,7 +237,17 @@ try {
     [$status, $output] = runCli([$pathsOld, $pathsOld, '--paths-only', '--fail-on-diff']);
     cliAssert($status === 0 && trim($output) === '[]', 'paths-only returns an empty list for identical input');
 
-    foreach (['--summary', '--summary-counts', '--format=text', '--format=csv'] as $other) {
+    [$status, $output, $error] = runCli([
+        $pathsOld, $pathsNew, '--paths-only', '--format=text',
+        '--ignore-path=/perfil/rascunho', '--fail-on-diff',
+    ]);
+    cliAssert($status === 1 && $error === '' && $output ===
+        "REPLACE /perfil/nome\nREMOVE /perfil/notas\nADD /perfil/status\n",
+        'text paths-only keeps filtered operations and never prints values');
+    [$status, $output, $error] = runCli([$pathsOld, $pathsOld, '--paths-only', '--format=text']);
+    cliAssert($status === 0 && $error === '' && $output === "Nenhuma diferença encontrada.\n",
+        'text paths-only keeps the usual empty result');
+    foreach (['--summary', '--summary-counts', '--format=csv'] as $other) {
         [$status, $output, $error] = runCli([$pathsOld, $pathsNew, '--paths-only', $other]);
         cliAssert($status === 2 && $output === '' && str_contains($error, 'incompatível'),
             'paths-only rejects conflicting formats without partial output: ' . $other);
@@ -357,7 +367,7 @@ try {
         cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
             'invalid options are diagnosed before operand access: ' . $expectedError);
     }
-    echo "JsonInspector CLI: 69 scenarios passed.\n";
+    echo "JsonInspector CLI: 70 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
