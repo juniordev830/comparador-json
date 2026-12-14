@@ -344,7 +344,20 @@ try {
     [$status, $output, $error] = runCli(['--stdin', $new, '--check'], '/cli/inspect.php', $old);
     cliAssert($status === 2 && $output === '' && str_contains($error, 'JSON inválido'),
         'check still diagnoses invalid input on stderr');
-    echo "JsonInspector CLI: 64 scenarios passed.\n";
+    // Invalid option syntax must be diagnosed even when the operands cannot be read.
+    $missing = $directory . '/ausente.json';
+    foreach ([
+        [[$missing, $new, '--array-mode=outro'], 'Modo de comparação inválido.', null],
+        [[$missing, $new, '--path=cliente'], 'JSON Pointer deve começar com /', null],
+        [['--stdin', $missing, '--compare-at=/cliente/~2'], 'Escape JSON Pointer inválido.', $old],
+        [[$missing, $new, '--ignore-path=/ok', '--ignore-path=errado'], 'JSON Pointer deve começar com /', null],
+        [[$missing, $new, ...array_fill(0, 101, '--ignore-path=/campo')], 'Informe até 100 caminhos ignorados.', null],
+    ] as [$arguments, $expectedError, $input]) {
+        [$status, $output, $error] = runCli($arguments, '/cli/inspect.php', $input);
+        cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
+            'invalid options are diagnosed before operand access: ' . $expectedError);
+    }
+    echo "JsonInspector CLI: 69 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
