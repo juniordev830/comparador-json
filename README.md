@@ -47,8 +47,9 @@ um arquivo. Use `--stdin` em apenas uma posição. O comando original
 Use `--paths-only` para revisar quais campos mudaram sem exibir os valores
 anteriores ou novos: o JSON contém apenas `op` e `path` para cada mudança
 selecionada. Combine com `--format=text` para ver uma operação e um caminho
-por linha no terminal, também sem valores. O modo respeita os filtros e
-`--fail-on-diff`. Não combine com resumos ou CSV. Se os próprios nomes dos campos forem sensíveis,
+por linha no terminal, também sem valores. Combine com `--format=csv` para
+obter uma planilha com somente as colunas `operacao` e `caminho`. O modo respeita
+os filtros e `--fail-on-diff`. Não combine com resumos. Se os próprios nomes dos campos forem sensíveis,
 prefira `--summary-counts`.
 
 Com `--fail-on-diff`, o programa retorna código **1** quando identifica diferenças, podendo ser usado em pipelines. Sem diferenças, retorna **0**; erro de parâmetro ou leitura retorna **2**.

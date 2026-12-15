@@ -23,7 +23,7 @@ function usage(): string
         '  --ignore-path=/a/b   Ignorar mudanças nesta subárvore (repetível)',
         '  --op=add|remove|replace  Exibir somente esta operação',
         '  --summary            Resumo em JSON com contagens e caminhos',
-        '  --paths-only        Só operações e caminhos nos formatos JSON e texto',
+        '  --paths-only        Só operações e caminhos nos formatos JSON, texto e CSV',
         '  --summary-counts     Resumo em JSON só com contagens',
         '  --check              Só retorna o status, sem imprimir relatório',
         '  --fail-on-diff       Código de saída 1 quando houver diferenças',
@@ -126,8 +126,8 @@ function run(array $args): int
     if ($check && ($pathsOnly || $summary || $summaryCounts || isset($seenOptions['--format']))) {
         throw new InvalidArgumentException('--check é incompatível com resumos, --paths-only e --format.');
     }
-    if ($pathsOnly && ($summary || $summaryCounts || $format === 'csv')) {
-        throw new InvalidArgumentException('--paths-only é incompatível com resumos e CSV.');
+    if ($pathsOnly && ($summary || $summaryCounts)) {
+        throw new InvalidArgumentException('--paths-only é incompatível com resumos.');
     }
     if ($summaryCounts && ($summary || $format !== 'json')) {
         throw new InvalidArgumentException('--summary-counts é incompatível com --summary e formatos não JSON.');
@@ -161,7 +161,7 @@ function run(array $args): int
         return $changes !== [] ? 1 : 0;
     }
 
-    if ($pathsOnly) {
+    if ($pathsOnly && $format !== 'csv') {
         $changes = array_map(
             static fn (array $change): array => ['op' => $change['op'], 'path' => $change['path']],
             $changes
@@ -180,7 +180,7 @@ function run(array $args): int
     } elseif ($format === 'text') {
         echo JsonInspector::asText($changes);
     } elseif ($format === 'csv') {
-        echo JsonInspector::asCsv($changes);
+        echo JsonInspector::asCsv($changes, $pathsOnly);
     } else {
         echo json_encode(
             $changes,
