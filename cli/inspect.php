@@ -21,7 +21,7 @@ function usage(): string
         '  --path=/a/b          Filtrar diferenças registradas neste JSON Pointer',
         '  --compare-at=/a/b    Comparar diretamente os valores neste JSON Pointer',
         '  --ignore-path=/a/b   Ignorar mudanças nesta subárvore (repetível)',
-        '  --op=add|remove|replace  Exibir somente esta operação',
+        '  --op=add,remove       Filtrar por uma ou mais operações (add, remove, replace)',
         '  --summary            Resumo em JSON com contagens e caminhos',
         '  --paths-only        Só operações e caminhos nos formatos JSON, texto e CSV',
         '  --summary-counts     Resumo em JSON só com contagens',
@@ -73,7 +73,7 @@ function run(array $args): int
     $prefix = null;
     $compareAt = null;
     $ignoredPaths = [];
-    $operation = null;
+    $operations = [];
     $pathsOnly = false;
     $summary = false;
     $summaryCounts = false;
@@ -101,7 +101,7 @@ function run(array $args): int
         } elseif (str_starts_with($flag, '--ignore-path=')) {
             $ignoredPaths[] = substr($flag, strlen('--ignore-path='));
         } elseif (str_starts_with($flag, '--op=')) {
-            $operation = substr($flag, strlen('--op='));
+            $operations = explode(',', substr($flag, strlen('--op=')));
         } elseif ($flag === '--paths-only') {
             $pathsOnly = true;
         } elseif ($flag === '--summary') {
@@ -120,8 +120,9 @@ function run(array $args): int
     if (!in_array($format, ['json', 'text', 'csv'], true)) {
         throw new InvalidArgumentException('Formato inválido.');
     }
-    if ($operation !== null && !in_array($operation, ['add', 'remove', 'replace'], true)) {
-        throw new InvalidArgumentException('Operação inválida: use add, remove ou replace.');
+    if (array_diff($operations, ['add', 'remove', 'replace']) !== []
+        || count($operations) !== count(array_unique($operations))) {
+        throw new InvalidArgumentException('Operação inválida: use add, remove ou replace, separados por vírgula, sem repetir.');
     }
     if ($check && ($pathsOnly || $summary || $summaryCounts || isset($seenOptions['--format']))) {
         throw new InvalidArgumentException('--check é incompatível com resumos, --paths-only e --format.');
@@ -151,9 +152,9 @@ function run(array $args): int
         ? JsonInspector::filter(JsonInspector::compare($before, $after, $arrayMode), $prefix ?? '')
         : JsonInspector::compareAt($before, $after, $compareAt, $arrayMode);
     $changes = JsonInspector::exclude($changes, $ignoredPaths);
-    if ($operation !== null) {
+    if ($operations !== []) {
         $changes = array_values(array_filter(
-            $changes, static fn (array $change): bool => $change['op'] === $operation
+            $changes, static fn (array $change): bool => in_array($change['op'], $operations, true)
         ));
     }
 

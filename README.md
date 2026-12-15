@@ -66,10 +66,14 @@ php cli/inspect.php examples/antes.json examples/depois.json --check --op=remove
 
 
 
-As opções `--array-mode`, `--format`, `--path`, `--compare-at` e `--op` aceitam apenas um valor por chamada. Repetir uma delas encerra com código 2 em vez de substituir o valor anterior. Use `--ignore-path` para informar vários caminhos a ignorar. A sintaxe das opções, incluindo JSON Pointers, é verificada antes da leitura dos arquivos ou da entrada padrão.
+As opções `--array-mode`, `--format`, `--path`, `--compare-at` e `--op` só podem aparecer uma vez por chamada. Repetir uma delas encerra com código 2 em vez de substituir o valor anterior. Use `--ignore-path` para informar vários caminhos a ignorar. A sintaxe das opções, incluindo JSON Pointers, é verificada antes da leitura dos arquivos ou da entrada padrão.
 
 Use `--op=add`, `--op=remove` ou `--op=replace` para mostrar apenas um
-tipo de mudança. O filtro vale para JSON, texto, CSV, resumos e
+tipo de mudança. Para revisar campos que entraram ou saíram sem ver
+substituições de valores, passe uma lista em uma única opção, como
+`--op=add,remove --paths-only`. Não inclua espaços, itens vazios ou
+operações repetidas. A ordem da lista não muda a ordem do relatório.
+O filtro vale para JSON, texto, CSV, resumos e
 `--fail-on-diff` e pode ser combinado com filtros de caminho. Por exemplo,
 em um pipeline, `--op=remove --fail-on-diff` retorna 1 apenas se houver
 remoções nos caminhos selecionados. Se arrays forem tratados como atômicos,

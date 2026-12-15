@@ -102,7 +102,19 @@ try {
         '--op=add', '--ignore-path=/team/skills', '--fail-on-diff']);
     cliAssert($status === 0 && json_decode($output, true) === [],
         'operation and ignore filters compose');
-    foreach ([['--op='], ['--op=move'], ['--op=add', '--op=replace']] as $ops) {
+    file_put_contents($directory . '/schema-old.json', '{"aRemoved":1,"bKept":1}');
+    file_put_contents($directory . '/schema-new.json', '{"bKept":2,"zAdded":3}');
+    $schema = [$directory . '/schema-old.json', $directory . '/schema-new.json'];
+    [$status, $output, $error] = runCli([...$schema, '--op=add,remove', '--paths-only']);
+    cliAssert($status === 0 && $error === '' && json_decode($output, true) === [
+        ['op' => 'remove', 'path' => '/aRemoved'],
+        ['op' => 'add', 'path' => '/zAdded'],
+    ], 'multiple operations omit replacements and preserve comparison order');
+    [$status, $output, $error] = runCli([...$schema, '--op=remove,add', '--check',
+        '--ignore-path=/aRemoved', '--ignore-path=/zAdded']);
+    cliAssert($status === 0 && $output === '' && $error === '',
+        'check uses the same operation set and path exclusions');
+    foreach ([['--op='], ['--op=move'], ['--op=add,'], ['--op=add,add'], ['--op=add,move'], ['--op=add', '--op=replace']] as $ops) {
         [$status, $output, $error] = runCli([$old, $new, ...$ops]);
         cliAssert($status === 2 && $output === '' && $error !== '', 'invalid operation option rejected');
     }
@@ -379,7 +391,7 @@ try {
         cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
             'invalid options are diagnosed before operand access: ' . $expectedError);
     }
-    echo "JsonInspector CLI: 70 scenarios passed.\n";
+    echo "JsonInspector CLI: 75 scenarios passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);
