@@ -247,7 +247,19 @@ try {
     [$status, $output, $error] = runCli([$pathsOld, $pathsOld, '--paths-only', '--format=text']);
     cliAssert($status === 0 && $error === '' && $output === "Nenhuma diferença encontrada.\n",
         'text paths-only keeps the usual empty result');
-    foreach (['--summary', '--summary-counts', '--format=csv'] as $other) {
+    [$status, $output, $error] = runCli([
+        $pathsOld, $pathsNew, '--paths-only', '--format=csv',
+        '--ignore-path=/perfil/rascunho', '--fail-on-diff',
+    ]);
+    cliAssert($status === 1 && $error === '' && $output ===
+        "operacao,caminho\nreplace,/perfil/nome\nremove,/perfil/notas\nadd,/perfil/status\n",
+        'CSV paths-only emits exactly two columns, respecting filters');
+    [$status, $output, $error] = runCli([
+        $pathsOld, $pathsOld, '--paths-only', '--format=csv', '--fail-on-diff',
+    ]);
+    cliAssert($status === 0 && $error === '' && $output === "operacao,caminho\n",
+        'CSV paths-only without changes keeps the two-column header');
+    foreach (['--summary', '--summary-counts'] as $other) {
         [$status, $output, $error] = runCli([$pathsOld, $pathsNew, '--paths-only', $other]);
         cliAssert($status === 2 && $output === '' && str_contains($error, 'incompatível'),
             'paths-only rejects conflicting formats without partial output: ' . $other);

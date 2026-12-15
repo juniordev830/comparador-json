@@ -440,21 +440,23 @@ final class JsonInspector
     }
 
     /** @param list<array<string,mixed>> $changes */
-    public static function asCsv(array $changes): string
+    public static function asCsv(array $changes, bool $pathsOnly = false): string
     {
         $stream = fopen('php://temp', 'w+');
         if ($stream === false) {
             throw new RuntimeException('Falha ao preparar CSV.');
         }
         try {
-            fputcsv($stream, ['operacao', 'caminho', 'antes', 'depois'], ',', '"', '');
+            fputcsv($stream, $pathsOnly ? ['operacao', 'caminho'] : ['operacao', 'caminho', 'antes', 'depois'], ',', '"', '');
             foreach ($changes as $entry) {
                 $values = [
                     (string) $entry['op'],
                     (string) $entry['path'],
-                    array_key_exists('old', $entry) ? self::encode($entry['old']) : '',
-                    array_key_exists('value', $entry) ? self::encode($entry['value']) : '',
                 ];
+                if (!$pathsOnly) {
+                    $values[] = array_key_exists('old', $entry) ? self::encode($entry['old']) : '';
+                    $values[] = array_key_exists('value', $entry) ? self::encode($entry['value']) : '';
+                }
                 // Neutralize spreadsheet formulas even when preceded by whitespace.
                 $safe = array_map(
                     static fn (string $cell): string =>
