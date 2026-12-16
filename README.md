@@ -1,8 +1,45 @@
 # Comparador JSON
 
-**Navegação** · [Comparar documentos](#comparar-documentos) · [Ignorar caminhos específicos](#ignorar-caminhos-específicos) · [Implementação](#implementação) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+**Navegação** · [Primeiro uso](#primeiro-uso-conferir-uma-alteração-de-configuração) · [Comparar documentos](#comparar-documentos) · [Ignorar caminhos específicos](#ignorar-caminhos-específicos) · [Implementação](#implementação) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
 Comparador local de documentos JSON em **PHP 8.3**, com inspeção de mudanças por campo, suporte a JSON Pointer e relatórios em JSON, texto e CSV. Não utiliza bibliotecas externas nem serviços de nuvem.
+
+## Primeiro uso: conferir uma alteração de configuração
+
+Na raiz do clone, com PHP 8.3 CLI, use os dois arquivos fictícios que já
+acompanham o projeto. Nenhum comando abaixo altera arquivos ou precisa de
+rede. Veja primeiro o que mudou em `perfil`, sem imprimir seus valores:
+
+```bash
+php cli/inspect.php examples/antes.json examples/depois.json --path=/perfil --paths-only --format=text
+```
+
+Saída esperada:
+
+```text
+REPLACE /perfil/ativo
+```
+
+Para decidir se houve remoção ou substituição em `perfil`, use o código de
+saída em um script Bash. O bloco distingue um campo alterado de uma falha
+de execução, sem imprimir valores nem mascarar erros de entrada:
+
+```bash
+if php cli/inspect.php examples/antes.json examples/depois.json --path=/perfil --op=remove,replace --check; then
+  echo 'Nenhuma remoção ou substituição em perfil'
+else
+  status=$?
+  case "$status" in
+    1) echo 'Revisão necessária: perfil mudou' ;;
+    *) printf 'Falha na comparação (código %s)\n' "$status" >&2; exit "$status" ;;
+  esac
+fi
+```
+
+Com esses arquivos, o bloco escreve `Revisão necessária: perfil mudou`.
+Se trocar o segundo arquivo por `examples/antes.json`, ele escreve
+`Nenhuma remoção ou substituição em perfil`. Um caminho de arquivo
+inexistente produz um diagnóstico e código 2, não uma diferença.
 
 ## Comparar documentos
 
