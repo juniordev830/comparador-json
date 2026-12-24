@@ -31,12 +31,12 @@ final class JsonInspector
         if (!is_file($filename) || !is_readable($filename)) {
             throw new RuntimeException('Arquivo JSON não encontrado ou inacessível.');
         }
-        $size = filesize($filename);
+        $size = @filesize($filename);
         if ($size === false || $size > self::MAX_BYTES) {
             throw new RuntimeException('Documento excede 2 MB.');
         }
         // Cap the read itself, not just filesize(): the file can grow after stat().
-        $data = file_get_contents($filename, false, null, 0, self::MAX_BYTES + 1);
+        $data = @file_get_contents($filename, false, null, 0, self::MAX_BYTES + 1);
         if ($data === false) {
             throw new RuntimeException('Falha ao ler arquivo.');
         }
