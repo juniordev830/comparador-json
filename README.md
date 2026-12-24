@@ -194,6 +194,40 @@ o relatório ou somente o código de saída. As [entradas de exemplo](examples/a
 
 **Importante:** o relatório é um diagnóstico e **não** deve ser tratado como um JSON Patch RFC 6902 pronto para aplicar. O modo `index` não implementa identificação inteligente de elementos de lista e pode considerar uma inserção no começo da lista como várias substituições.
 
+## Candidato CLI local 0.1.0
+
+A receita abaixo gera um ZIP reproduzível com uma lista fixa dos três arquivos
+PHP, o [guia](docs/USO_CANDIDATO.md) e manifesto SHA-256. Não inclui dados,
+relatórios, credenciais, dependências ou PHP. O destino deve ser novo.
+
+```sh
+mkdir -p build
+python3 scripts/package_cli.py build/comparador-json-0.1.0.zip
+python3 tests/test_package.py
+python3 scripts/benchmark_cli.py
+```
+
+O teste reconstrói dois ZIPs idênticos e executa ambas as interfaces a partir
+da pasta extraída. O código permanece sem licença autoral declarada
+([orientação oficial do GitHub](https://docs.github.com/pt/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository));
+a receita não autoriza distribuição comercial.
+
+Medição local de referência em 24/12/2026, Linux x86-64/PHP 8.4.27,
+comparação de dois objetos fictícios com todos os valores alterados.
+Inclui inicialização do processo, leitura, comparação e contagens JSON:
+dois aquecimentos e dez amostras seriais, em milissegundos.
+
+| Campos diferentes | Mediana (ms) | Máximo (ms) |
+| ---: | ---: | ---: |
+| 100 | 14,07 | 19,12 |
+| 1.000 | 12,16 | 18,88 |
+| 10.000 | 38,30 | 55,83 |
+
+Não é SLA, medição de memória ou garantia para documentos diferentes.
+Use somente documentos autorizados; o resumo omite nomes e valores, e
+opções inválidas não repetem argumentos na mensagem de erro. O histórico
+do shell/processos e relatórios detalhados podem conter dados sensíveis.
+
 ## Testes
 
 ```bash

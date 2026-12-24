@@ -417,6 +417,18 @@ try {
         cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
             'invalid options are diagnosed before operand access: ' . $expectedError);
     }
+    // CI sharing can expose stderr too: never echo arbitrary invalid options.
+    [$status, $output, $error] = runCli([$old, $new, '--summary-counts',
+        '--private-marker=synthetic-private-value']);
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'Opção desconhecida')
+        && !str_contains($error, 'private-marker') && !str_contains($error, 'synthetic-private-value'),
+        'invalid arguments never leak arbitrary option text through diagnostics');
+    file_put_contents($old, '{"fictional-private-key":1}');
+    file_put_contents($new, '{"fictional-private-key":2}');
+    [$status, $output, $error] = runCli([$old, $new, '--summary-counts']);
+    cliAssert($status === 0 && $error === '' && json_decode($output, true) ===
+        ['total' => 1, 'add' => 0, 'remove' => 0, 'replace' => 1]
+        && !str_contains($output, 'fictional-private-key'), 'anonymous counts omit keys and values');
     echo "JsonInspector CLI: {$cliChecks} assertions passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
