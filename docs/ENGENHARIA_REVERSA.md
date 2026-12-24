@@ -6,9 +6,9 @@ Comparação local de JSON, filtros por caminho e relatórios. JsonInspector pre
 
 **Tecnologias identificadas** · PHP.
 
-**Revisão de referência** · `eeaafa294a8b`.
+**Revisão** · validação compartilhada da sintaxe e unicidade de nomes de membros.
 
-O limite por documento é 2 MB, a profundidade máxima é 64 e a comparação para na tentativa de emitir mais de 10.000 diferenças. O modo por índice compara posição. Para objetos, as chaves são ordenadas antes de percorrer seus filhos.
+O limite por documento é 2 MB. A CLI de inspeção limita a profundidade a 64 e para na tentativa de emitir mais de 10.000 diferenças; a CLI legada mantém seu limite histórico de 128 níveis. Após a validação sintática nativa, o scanner de delimitadores e strings identifica membros repetidos no mesmo objeto por seus nomes decodificados. Assim, uma sobrescrita silenciosa não cria falsa igualdade. Os dois comandos e o stdin de inspeção reutilizam a mesma validação. O modo por índice compara posição. Para objetos, as chaves são ordenadas antes de percorrer seus filhos.
 
 A raiz usa o ponteiro vazio. Uma chave contendo barra usa `~1` e uma chave contendo til usa `~0`. O filtro de exclusão opera sobre as diferenças já coletadas. Para comparar um caso real a partir de dados fictícios, use [antes.json](../examples/antes.json) e [depois.json](../examples/depois.json).
 
@@ -17,8 +17,8 @@ A raiz usa o ponteiro vazio. Uma chave contendo barra usa `~1` e uma chave conte
 | Caminho | Papel de leitura | Símbolos selecionados |
 | --- | --- | --- |
 | [cli/inspect.php](../cli/inspect.php) | Implementação | `usage`, `run` |
-| [main.php](../main.php) | Ponto de leitura para entrada ou composição | `pointer`, `diff`, `readJson`, `expect` |
-| [src/JsonInspector.php](../src/JsonInspector.php) | Implementação | `GX`, `JsonInspector`, `read`, `decode`, `pointer`, `unescapePointer`, `segments`, `at`, `compare` |
+| [main.php](../main.php) | Ponto de leitura para entrada ou composição | `pointer`, `diff`, `expect` |
+| [src/JsonInspector.php](../src/JsonInspector.php) | Implementação | `GX`, `JsonInspector`, `read`, `readLegacy`, `decode`, `assertUniqueObjectKeys`, `pointer`, `unescapePointer`, `segments`, `at`, `compare` |
 
 ## Configuração e referências
 

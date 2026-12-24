@@ -1,50 +1,46 @@
-# Arquitetura proposta — Comparador JSON
+# Arquitetura — Comparador JSON
 
-## Objetivo
+## Escopo implementado
 
-Comparação de documentos JSON com diferenças por campo.
+Ferramenta local PHP 8.3 CLI, sem dependências Composer, serviços remotos ou
+persistência. A evolução da comparação por campo mantém o comando original
+e acrescenta inspeção com filtros e formatos.
 
-## Escolha técnica
+- [x] Validar dois documentos JSON, recusando sintaxe inválida, arquivos acima
+  do limite, números fora da faixa finita e membros duplicados.
+- [x] Destacar campos adicionados, removidos ou substituídos, com JSON Pointer.
+- [x] Exportar relatório JSON, CSV ou texto; relatório filtrado, contagens
+  isoladas ou exclusivamente código de saída pela CLI de inspeção.
 
-Ferramenta de desenvolvimento para validar documentos e comparar caminhos de campos.
+## Responsabilidades reais
 
-Stack proposta: PHP, Symfony Console e JSON Schema.
-
-## Conceitos de domínio a detalhar
-
-- Documento
-- Caminho
-- Diferença
-
-## Responsabilidades
-
-| Camada | Responsabilidade |
+| Camada | Implementação |
 | --- | --- |
-| Entrada e interface | Receber dados, mostrar validações e apresentar o resultado |
-| Casos de uso | Coordenar cada operação do escopo inicial |
-| Domínio | Definir regras, invariantes e transformações sem depender da interface |
-| Adaptadores | Isolar arquivos, persistência e serviços externos quando forem adicionados |
+| Interface original | [main.php](main.php), saída histórica e self-test |
+| Interface de inspeção | [cli/inspect.php](cli/inspect.php), parâmetros e relatórios |
+| Entrada | [JsonInspector](src/JsonInspector.php), leitura limitada de arquivos locais, stdin via CLI de inspeção |
+| Validação e domínio | Decodificação nativa PHP, rejeição de chaves duplicadas, validação numérica, comparação por campo e JSON Pointer |
+| Apresentação | Formatação JSON, texto com escapes de controle, CSV com neutralização de fórmulas, contagens |
 
-A estrutura de código será ajustada às convenções de PHP; estas camadas descrevem responsabilidades e não impõem uma quantidade fixa de pastas.
+O [diagrama do README](README.md#implementação) apresenta o fluxo. A validação
+compartilhada determina se cada documento é aceito antes da comparação, não
+altera os arquivos e não executa seus conteúdos. Os nomes são comparados após
+decodificar escapes, sem normalização Unicode ou conversão de nomes numéricos.
 
-## Entregas por etapas
+## Limites
 
-1. Escrever um cenário de uso com entrada e resultado esperado.
-2. Implementar a menor operação útil e tratar entrada inválida.
-3. Concluir os demais itens do escopo inicial.
-4. Adicionar persistência ou integração somente onde o fluxo precisar.
-5. Registrar instalação, execução, validação e limitações.
+A entrada é limitada a 2 MB por documento; a CLI de inspeção limita a
+profundidade a 64 níveis e a 10.000 diferenças antes dos filtros. A CLI legada
+mantém profundidade de 128. Relatórios não aplicam alterações e não constituem
+JSON Patch RFC 6902. Inteiros maiores que a faixa nativa permanecem strings;
+valores e caminhos podem ser sensíveis, conforme o formato selecionado.
 
-## Escopo funcional
+Symfony Console e validação JSON Schema são propostas futuras, não
+dependências da versão atual. Não há API web, autenticação ou distribuição
+comercial definida.
 
-- [ ] Validar dois documentos JSON
-- [ ] Destacar campos adicionados e removidos
-- [ ] Exportar relatório de diferenças
+## Validação
 
-## Dados e integrações
-
-Não há serviços externos conectados nem dados reais neste pacote. Exemplos devem ser fictícios. Projetos que consultarem fontes públicas devem registrar a fonte, a data e as condições de uso junto dos dados importados.
-
-## Estado de validação
-
-A especificação foi preparada. Compilação e testes da aplicação ainda não se aplicam porque o código não foi implementado.
+Use os procedimentos do [guia](docs/GUIA_DE_VALIDACAO.md), com dados fictícios
+e os testes locais e de CI associados à revisão exata. Licença ainda não
+definida.

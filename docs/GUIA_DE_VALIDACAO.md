@@ -16,7 +16,15 @@ Usar somente dados fictícios e registrar comandos executados com resultados no 
 
 ## Cenários de regressão
 
-Comparar objetos vazios, arrays ordenados, `null`, escapes em JSON Pointer, arquivos grandes, profundidade excessiva e neutralização de fórmulas no CSV.
+Comparar objetos vazios, arrays ordenados, `null`, escapes em JSON Pointer, arquivos grandes, profundidade excessiva, objetos com nomes de membros duplicados (inclusive escapes equivalentes), diagnóstico sem conteúdo e neutralização de fórmulas no CSV.
+
+## Regressão de nomes repetidos
+
+Com dois arquivos fictícios contendo respectivamente `{"id":1,"id":2}` e
+`{"id":2}`, a CLI com `--check` deve retornar 2, stdout vazio e uma
+mensagem de erro genérica. O mesmo vale para a CLI original ou entrada
+padrão. Ambos os arquivos devem permanecer intactos. Não compare uma
+entrada ambígua como se o último valor fosse a única informação.
 
 ## Próximo incremento
 
