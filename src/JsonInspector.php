@@ -77,8 +77,65 @@ final class JsonInspector
                 'JSON inválido: ' . $error->getMessage(), 0, $error
             );
         }
+        self::assertUniqueObjectKeys($data);
         self::assertFiniteNumbers($document);
         return $document;
+    }
+
+    /**
+     * Native decoding has already validated the syntax and depth. Scan only
+     * strings and container delimiters, retaining names for the current object;
+     * json_decode otherwise silently replaces duplicated members.
+     */
+    private static function assertUniqueObjectKeys(string $data): void
+    {
+        $length = strlen($data);
+        $scopes = [];
+        for ($i = 0; $i < $length; $i++) {
+            $i += strcspn($data, '"{}[]', $i);
+            if ($i >= $length) {
+                break;
+            }
+            switch ($data[$i]) {
+                case '{':
+                    $scopes[] = [];
+                    break;
+                case '[':
+                    $scopes[] = null;
+                    break;
+                case '}':
+                case ']':
+                    array_pop($scopes);
+                    break;
+                case '"':
+                    $start = $i++;
+                    // Syntax validity guarantees a closing quote. A backslash
+                    // consumes the next byte, so escaped quotes cannot end a string.
+                    while (true) {
+                        $i += strcspn($data, '"\\', $i);
+                        if ($data[$i] === '"') {
+                            break;
+                        }
+                        $i += 2;
+                    }
+                    $next = $i + 1;
+                    if ($next < $length) {
+                        $next += strspn($data, " \t\r\n", $next);
+                    }
+                    if ($next >= $length || $data[$next] !== ':') {
+                        break; // A value string rather than an object member name.
+                    }
+                    // Compare decoded names, including escaped Unicode and slashes.
+                    // Prefix to avoid PHP array-key conversion of numeric strings.
+                    $name = ':' . json_decode(substr($data, $start, $i - $start + 1), true, 2, JSON_THROW_ON_ERROR);
+                    $scope = count($scopes) - 1;
+                    if (isset($scopes[$scope][$name])) {
+                        throw new InvalidArgumentException('Chave JSON duplicada em um objeto.');
+                    }
+                    $scopes[$scope][$name] = true;
+                    break;
+            }
+        }
     }
 
     private static function assertFiniteNumbers(mixed $value): void

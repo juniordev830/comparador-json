@@ -76,7 +76,11 @@ cat examples/depois.json | php cli/inspect.php examples/antes.json --stdin --sum
 ```
 
 A entrada padrão aceita o mesmo limite de 2 MB e as mesmas validações de
-um arquivo. Use `--stdin` em apenas uma posição. O comando original
+um arquivo. Documentos com nomes de membros repetidos no mesmo objeto são
+recusados, inclusive quando um nome usa escapes equivalentes (por exemplo,
+`"id"` e `"\u0069d"`). Ambas as CLIs retornam código 2 e diagnóstico genérico,
+sem relatório parcial nem exposição do nome ou dos valores. Nomes iguais em
+objetos diferentes continuam válidos. Use `--stdin` em apenas uma posição. O comando original
 `php main.php` continua aceitando somente arquivos.
 
 `--summary` inclui os caminhos alterados. Para compartilhar só contagens, use `--summary-counts`: a saída JSON contém apenas `total`, `add`, `remove` e `replace`, após os filtros, sem caminhos nem valores. Não combine com `--summary` nem com formatos não JSON.
@@ -141,7 +145,7 @@ flowchart TD
         inspect("Opções, filtros e diagnóstico<br/>cli/inspect.php")
     end
     subgraph NUCLEO["Biblioteca de inspeção"]
-        parse("Leitura limitada e validação<br/>src/JsonInspector.php · read / decode")
+        parse("Leitura limitada, sintaxe e chaves únicas<br/>src/JsonInspector.php · read / decode")
         diff("Comparação e JSON Pointer<br/>src/JsonInspector.php · compare / compareAt")
         format("Contagens e formatação<br/>src/JsonInspector.php · summary / asText / asCsv")
     end
@@ -174,7 +178,7 @@ flowchart TD
     style SAIDA fill:#fdf1f5,stroke:#9b6280,color:#43243a,rx:12,ry:12
 ```
 
-A [CLI original](main.php) preserva a saída JSON histórica. A [CLI de inspeção](cli/inspect.php)
+A [CLI original](main.php) preserva a saída JSON histórica para documentos sem ambiguidades. A [CLI de inspeção](cli/inspect.php)
 reutiliza a [biblioteca PHP](src/JsonInspector.php) para comparar os dados e permite escolher
 o relatório ou somente o código de saída. As [entradas de exemplo](examples/antes.json) são fictícias.
 
@@ -184,7 +188,7 @@ o relatório ou somente o código de saída. As [entradas de exemplo](examples/a
 - Consulta de valores em qualquer JSON Pointer existente, inclusive escapes de `/` e `~`.
 - Filtro por subárvore e resumo por operações adicionadas, removidas ou substituídas.
 - Relatório em texto para revisão humana e CSV com proteção contra fórmulas de planilha.
-- Limites de segurança: 2 MB por arquivo, profundidade de 64 níveis e até 10.000 diferenças.
+- Limites de segurança: 2 MB por arquivo, profundidade de 64 níveis e até 10.000 diferenças na CLI de inspeção; a CLI original preserva sua profundidade histórica de 128 e formato de saída.
 - Os documentos são apenas lidos; nenhuma alteração é aplicada a eles.
 - As duas CLIs rejeitam números que o PHP converteria em infinito, antes de gerar qualquer relatório. Inteiros acima da faixa nativa continuam lidos como texto para preservar os dígitos.
 

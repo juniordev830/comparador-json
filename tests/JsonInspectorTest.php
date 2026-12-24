@@ -47,6 +47,29 @@ throws(fn () => json('{"nested":[{"value":-1e400}]}'), 'nested negative number o
 check(json('1e308') === 1e308, 'large finite number remains supported');
 check(json('["1e400", 1e-300]') === ['1e400', 1e-300], 'strings and finite small numbers remain supported');
 
+// Ambiguous object members must not disappear during native JSON decoding.
+foreach ([
+    '{"role":"admin","role":"viewer"}',
+    '{"outer":[{"id":1,"\u0069d":2}]}',
+    '{"":1,"":2}',
+    '{"\uD83D\uDE00":1,"😀":2}',
+    '{"a/b":1,"a\/b":2}',
+    '{"01":1,"01":2}',
+    '{"nested":{"PRIVATE_FIELD":1,"PRIVATE_FIELD":2}}',
+] as $duplicate) {
+    throws(static fn() => json($duplicate), 'duplicate member rejected');
+}
+$unique = json(<<<'JSON'
+{"id":1,"01":2,"1":3,"nested":{"id":4},"items":[{"id":5},{"id":6}],"text":"{\"id\":7},:[]"}
+JSON);
+check($unique->id === 1 && $unique->{'01'} === 2 && $unique->{'1'} === 3
+    && $unique->nested->id === 4 && $unique->items[1]->id === 6,
+    'keys in independent object scopes and distinct numeric names remain accepted');
+check(json('{"é":1,"e\u0301":2}')->{'é'} === 1, 'distinct Unicode sequences remain distinct');
+check(json(<<<'JSON'
+{"slash\\":1,"quote\"":2}
+JSON) instanceof stdClass, 'escaped backslash and quote keys remain accepted');
+
 // JSON objects are unordered, even when nested within atomic arrays.
 $reordered = json('[{"profile":{"name":"Ana","role":"Dev"},"active":true}]');
 $sameReordered = json('[{"active":true,"profile":{"role":"Dev","name":"Ana"}}]');
@@ -165,7 +188,6 @@ for ($i = 0; $i <= JsonInspector::MAX_CHANGES; $i++) {
 }
 throws(static fn() => JsonInspector::compare($left, $right), 'difference limit');
 
-echo "JsonInspector: {$checks} assertions passed.\n";
 
 // Untrusted JSON keys must not forge extra terminal report lines.
 $untrustedPath = '/broken' . chr(10) . 'ADD /fake' . chr(27) . '[31m';
@@ -178,3 +200,5 @@ $prefixedFormula = JsonInspector::asCsv([
     ['op' => 'add', 'path' => chr(0) . chr(9) . '=1+2', 'value' => 1],
 ]);
 check(str_contains($prefixedFormula, "'" . chr(0) . chr(9) . '=1+2'), 'CSV neutralizes control-prefixed formulas');
+
+echo "JsonInspector: {$checks} assertions passed.\n";
