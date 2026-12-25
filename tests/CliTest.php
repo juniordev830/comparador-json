@@ -34,8 +34,11 @@ function runCli(array $arguments, string $script = "/cli/inspect.php", ?string $
     return [proc_close($process), $stdout, $stderr];
 }
 
+$cliChecks = 0;
 function cliAssert(bool $condition, string $message): void
 {
+    global $cliChecks;
+    $cliChecks++;
     if (!$condition) {
         throw new RuntimeException('Teste CLI: ' . $message);
     }
@@ -316,6 +319,29 @@ try {
     [$status, $output] = runCli([$nested, $nested], '/main.php');
     cliAssert($status === 0 && trim($output) === '[]', 'legacy preserves BOM and its original depth');
 
+    // Duplicate members are an input error, never an apparently equal document.
+    $ambiguous = $directory . '/ambiguous.json';
+    $valid = $directory . '/valid.json';
+    $rawAmbiguous = '{"private_marker":"FIRST","private_marker":"LAST"}';
+    $rawValid = '{"private_marker":"LAST"}';
+    file_put_contents($ambiguous, $rawAmbiguous);
+    file_put_contents($valid, $rawValid);
+    foreach ([
+        [[$ambiguous, $valid], '/main.php', null],
+        [[$valid, $ambiguous, '--check'], '/cli/inspect.php', null],
+        [[$ambiguous, $valid, '--summary-counts'], '/cli/inspect.php', null],
+        [[ $valid, '--stdin', '--format=csv'], '/cli/inspect.php', $ambiguous],
+    ] as [$arguments, $script, $input]) {
+        [$status, $output, $error] = runCli($arguments, $script, $input);
+        cliAssert($status === 2 && $output === '' &&
+            str_contains($error, 'Chave JSON duplicada') &&
+            !str_contains($error, 'private_marker') &&
+            !str_contains($error, 'FIRST') && !str_contains($error, 'LAST'),
+            'duplicate member fails before any report and without echoing data');
+        cliAssert(file_get_contents($ambiguous) === $rawAmbiguous &&
+            file_get_contents($valid) === $rawValid, 'duplicate rejection leaves both inputs intact');
+    }
+
     $outOfRange = $directory . '/fora-do-intervalo.json';
     file_put_contents($outOfRange, '{"measurements":[1e400]}');
     foreach ([[], ['--summary'], ['--summary-counts'], ['--format=text'], ['--format=csv']] as $flags) {
@@ -391,7 +417,19 @@ try {
         cliAssert($status === 2 && $output === '' && str_contains($error, $expectedError),
             'invalid options are diagnosed before operand access: ' . $expectedError);
     }
-    echo "JsonInspector CLI: 75 scenarios passed.\n";
+    // CI sharing can expose stderr too: never echo arbitrary invalid options.
+    [$status, $output, $error] = runCli([$old, $new, '--summary-counts',
+        '--private-marker=synthetic-private-value']);
+    cliAssert($status === 2 && $output === '' && str_contains($error, 'Opção desconhecida')
+        && !str_contains($error, 'private-marker') && !str_contains($error, 'synthetic-private-value'),
+        'invalid arguments never leak arbitrary option text through diagnostics');
+    file_put_contents($old, '{"fictional-private-key":1}');
+    file_put_contents($new, '{"fictional-private-key":2}');
+    [$status, $output, $error] = runCli([$old, $new, '--summary-counts']);
+    cliAssert($status === 0 && $error === '' && json_decode($output, true) ===
+        ['total' => 1, 'add' => 0, 'remove' => 0, 'replace' => 1]
+        && !str_contains($output, 'fictional-private-key'), 'anonymous counts omit keys and values');
+    echo "JsonInspector CLI: {$cliChecks} assertions passed.\n";
 } finally {
     foreach (glob($directory . '/*') ?: [] as $file) {
         unlink($file);

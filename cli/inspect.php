@@ -113,7 +113,7 @@ function run(array $args): int
         } elseif ($flag === '--fail-on-diff') {
             $failOnDiff = true;
         } else {
-            throw new InvalidArgumentException('Opção desconhecida: ' . $flag);
+            throw new InvalidArgumentException('Opção desconhecida. Use --help.');
         }
     }
 
