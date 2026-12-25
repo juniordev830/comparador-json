@@ -134,36 +134,38 @@ redator de dados. Veja os [critérios](docs/specs/comparar-diretamente-no-pointe
 
 ## Implementação
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ```mermaid
 flowchart TD
-    subgraph ENTRADA["Entradas locais"]
-        files("Dois documentos de exemplo<br/>examples/antes.json · depois.json")
-        stdin("Um documento via entrada padrão<br/>cli/inspect.php · --stdin")
-    end
-    subgraph TERMINAL["Comandos PHP"]
-        original("Comparação original<br/>main.php")
-        inspect("Opções, filtros e diagnóstico<br/>cli/inspect.php")
-    end
-    subgraph NUCLEO["Biblioteca de inspeção"]
-        parse("Leitura limitada, sintaxe e chaves únicas<br/>src/JsonInspector.php · read / decode")
-        diff("Comparação e JSON Pointer<br/>src/JsonInspector.php · compare / compareAt")
-        format("Contagens e formatação<br/>src/JsonInspector.php · summary / asText / asCsv")
-    end
-    subgraph SAIDA["Resultados no terminal"]
-        report("Relatório JSON, texto ou CSV<br/>cli/inspect.php · stdout")
-        check("Só o código de saída<br/>cli/inspect.php · --check")
-    end
+    subgraph MAPA["Fluxo do projeto"]
+        subgraph ENTRADA["Entradas locais"]
+            files("Dois documentos de exemplo<br/>examples/antes.json · depois.json")
+            stdin("Um documento via entrada padrão<br/>cli/inspect.php · --stdin")
+        end
+        subgraph TERMINAL["Comandos PHP"]
+            original("Comparação original<br/>main.php")
+            inspect("Opções, filtros e diagnóstico<br/>cli/inspect.php")
+        end
+        subgraph NUCLEO["Biblioteca de inspeção"]
+            parse("Leitura limitada, sintaxe e chaves únicas<br/>src/JsonInspector.php · read / decode")
+            diff("Comparação e JSON Pointer<br/>src/JsonInspector.php · compare / compareAt")
+            format("Contagens e formatação<br/>src/JsonInspector.php · summary / asText / asCsv")
+        end
+        subgraph SAIDA["Resultados no terminal"]
+            report("Relatório JSON, texto ou CSV<br/>cli/inspect.php · stdout")
+            check("Só o código de saída<br/>cli/inspect.php · --check")
+        end
 
-    files -->|"informa os dois arquivos"| original
-    files -->|"informa os operandos"| inspect
-    stdin -.->|"substitui um arquivo"| inspect
-    original -->|"lê e valida arquivos"| parse
-    inspect -->|"lê e valida a entrada"| parse
-    parse -->|"fornece os documentos"| diff
-    diff -->|"entrega as mudanças selecionadas"| format
-    format -->|"emite o formato escolhido"| report
-    diff -.->|"sinaliza se houve diferença"| check
-
+        files -->|"informa os dois arquivos"| original
+        files -->|"informa os operandos"| inspect
+        stdin -.->|"substitui um arquivo"| inspect
+        original -->|"lê e valida arquivos"| parse
+        inspect -->|"lê e valida a entrada"| parse
+        parse -->|"fornece os documentos"| diff
+        diff -->|"entrega as mudanças selecionadas"| format
+        format -->|"emite o formato escolhido"| report
+        diff -.->|"sinaliza se houve diferença"| check
+    end
     classDef entrada fill:#dcecfb,stroke:#587b9a,color:#172c42
     classDef comandos fill:#ddf2e6,stroke:#498467,color:#193b2c
     classDef nucleo fill:#fbe8d7,stroke:#a07146,color:#462d1a
@@ -176,6 +178,7 @@ flowchart TD
     style TERMINAL fill:#eff8f2,stroke:#498467,color:#193b2c,rx:12,ry:12
     style NUCLEO fill:#fff4e8,stroke:#a07146,color:#462d1a,rx:12,ry:12
     style SAIDA fill:#fdf1f5,stroke:#9b6280,color:#43243a,rx:12,ry:12
+    style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14,ry:14
 ```
 
 A [CLI original](main.php) preserva a saída JSON histórica para documentos sem ambiguidades. A [CLI de inspeção](cli/inspect.php)
